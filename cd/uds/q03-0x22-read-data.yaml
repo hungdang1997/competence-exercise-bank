@@ -89,7 +89,7 @@ levels:
   - level: 5
     id: cd-uds-0x22-L5
     tags: [functional-addressing, nrc-suppression, multi-frame]
-    learn_ref: cd/uds/0x22#connections
+    learn_ref: cd/uds/0x22#functional
     spec_ref: ISO 14229-1 §7.5.4; ISO 15765-2 §8.3
     trace:
       - 1.206 7DF 03 22 F1 86

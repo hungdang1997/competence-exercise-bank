@@ -41,7 +41,7 @@ Tx IDs (tester side): 7DF (functional), 7E0, 7E1. Rx IDs (ECU side): 7E8, 7E9.
 - ECU A: request 0x7E0, response 0x7E8. ECU B: request 0x7E1, response 0x7E9. Functional 0x7DF.
 - Classic CAN, DLC 8, padding 0xCC.
 - P2 = 50 ms, P2* = 5000 ms, S3 = 5 s (S3 value to be checked against ISO 14229-2).
-- Services 0x27, 0x28, 0x2E, 0x31, 0x85 supported in extendedDiagnosticSession only.
+- Services 0x28, 0x2E, 0x85 supported in extendedDiagnosticSession only. 0x27 and 0x31 supported in extended and programming sessions. 0x34, 0x36, 0x37 in programming only.
 - Security level 0x01/0x02 (extended), 0x11/0x12 (programming). Max 3 failed attempts, then 10 s delay. Delay also restarts at power-up if the last attempt failed.
 - DIDs: F186 active session (1 byte), F190 VIN (17 bytes, write needs security), 0100 feature config (2 bytes, writable in extended without security), 1234 supported by ECU B only.
 

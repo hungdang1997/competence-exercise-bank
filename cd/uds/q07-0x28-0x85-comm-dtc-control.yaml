@@ -67,7 +67,7 @@ levels:
   - level: 4
     id: cd-uds-comm-L4
     tags: [session-transition]
-    learn_ref: cd/uds/0x28#connections
+    learn_ref: cd/uds/0x28#session-reset
     spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 3)
     trace:
       - 1.206 7E0 02 10 03
@@ -92,7 +92,7 @@ levels:
   - level: 5
     id: cd-uds-comm-L5
     tags: [session-transition, flashing, functional-addressing]
-    learn_ref: cd/uds/0x28#connections
+    learn_ref: cd/uds/0x28#session-reset
     spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 4)
     trace:
       - 1.206 7DF 02 10 83

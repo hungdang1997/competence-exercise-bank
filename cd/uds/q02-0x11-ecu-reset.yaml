@@ -93,7 +93,7 @@ levels:
   - level: 5
     id: cd-uds-0x11-L5
     tags: [nrc78, suppress-bit, p2-p2star]
-    learn_ref: cd/uds/0x11#connections
+    learn_ref: cd/uds/0x11#suppress
     spec_ref: ISO 14229-1 §7.5 (note on NRC 0x78)
     trace:
       - 1.206 7E0 02 10 03

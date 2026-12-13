@@ -67,7 +67,7 @@ levels:
   - level: 4
     id: cd-uds-0x3e-L4
     tags: [functional-addressing, nrc-suppression]
-    learn_ref: cd/uds/0x3E#connections
+    learn_ref: cd/uds/0x3E#functional
     spec_ref: ISO 14229-1 §7.5.3, Table 5
     trace:
       - 1.206 7DF 02 3E 01

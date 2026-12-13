@@ -85,15 +85,16 @@ levels:
       B: "`03 7F 2E 33`"
       C: "`03 7F 2E 31`"
       D: "`03 7F 2E 7F`"
-    answer: B
+    answer: A
     reasoning: >
-      Order of checks for 0x2E: minimum length, DID supported in session (0x31), security (0x33),
-      then total length (0x13). Security fails first, so 0x33 wins over 0x13.
+      Order of checks for 0x2E (Figure 21): minimum length (0x13), DID supported in the session (0x31),
+      total length for that DID (0x13), then security (0x33). The 16-byte VIN fails the total length
+      check before security is looked at, so the ECU answers 0x13.
 
   - level: 5
     id: cd-uds-0x2e-L5
     tags: [nrc78, p2-p2star]
-    learn_ref: cd/uds/0x2E#connections
+    learn_ref: cd/uds/0x2E#response-pending
     spec_ref: ISO 14229-1 §7.5; ISO 14229-2 (P2* handling, to verify)
     trace:
       - 1.206 7E0 02 10 03

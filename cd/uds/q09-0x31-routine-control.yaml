@@ -93,7 +93,7 @@ levels:
   - level: 5
     id: cd-uds-0x31-L5
     tags: [nrc78, flashing, routine-results]
-    learn_ref: cd/uds/0x31#connections
+    learn_ref: cd/uds/0x31#erase
     spec_ref: ISO 14229-1 §13.2; §15
     trace:
       - 1.206 7E0 02 10 02

@@ -102,7 +102,7 @@ levels:
   - level: 5
     id: cd-uds-0x27-L5
     tags: [delay-timer, reset]
-    learn_ref: cd/uds/0x27#connections
+    learn_ref: cd/uds/0x27#behaviour
     spec_ref: ISO 14229-1 §9.4.1
     trace:
       - 1.519 7E0 02 27 01

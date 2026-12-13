@@ -1,0 +1,122 @@
+id: cd-uds-0x2e
+track: CD
+skill: uds/0x2E
+title: 0x2E WriteDataByIdentifier
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
+  - "0x2E supported in extendedDiagnosticSession only. F190 = VIN (17 bytes, needs security). 0100 = feature config (2 bytes, no security)."
+levels:
+  - level: 1
+    id: cd-uds-0x2e-L1
+    tags: [format]
+    learn_ref: cd/uds/0x2E#format
+    spec_ref: ISO 14229-1 §10.7.3
+    trace:
+      - 1.230 7E8 03 6E F1 90
+    question: What does this frame mean?
+    options:
+      A: "Positive response: DID F190 was written"
+      B: "Request to write DID F190"
+      C: "Positive response with the VIN value"
+      D: "Negative response for DID F190"
+    answer: A
+    reasoning: >
+      0x6E = 0x2E + 0x40. The positive response echoes only the DID (F1 90), never the data.
+
+  - level: 2
+    id: cd-uds-0x2e-L2
+    tags: [multi-frame, flow-control]
+    learn_ref: cd/uds/0x2E#multi-frame
+    spec_ref: ISO 15765-2 §9.6.5
+    trace:
+      - 1.206 7E0 10 14 2E F1 90 57 30 4C
+      - 1.210 7E8 30 00 00
+      - 1.211 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 1.212 7E0 22 32 33 34 35 36 37 38
+      - 1.224 7E8 03 6E F1 90
+    question: What does `30 00 00` from the ECU mean?
+    options:
+      A: "The ECU accepted the write"
+      B: "Flow Control ContinueToSend, block size 0 (send all remaining frames), STmin 0 ms"
+      C: "Flow Control Wait"
+      D: "Block size 0: stop sending"
+    answer: B
+    reasoning: >
+      0x3 in the high nibble = Flow Control, low nibble 0 = ContinueToSend. Block size 0 = no further
+      Flow Control needed. STmin 0 = no minimum gap. The write result comes later in 6E F1 90.
+
+  - level: 3
+    id: cd-uds-0x2e-L3
+    tags: [nrc, message-length]
+    learn_ref: cd/uds/0x2E#nrc
+    spec_ref: ISO 14229-1 §10.7.4, Figure 21
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.705 7E0 06 2E 01 00 AA BB CC
+      - 1.716 7E8 03 7F 2E 13
+    question: Why is the write to DID 0100 rejected?
+    options:
+      A: "DID 0100 needs security"
+      B: "Three data bytes were sent, DID 0100 holds two"
+      C: "0x2E is not supported in this session"
+      D: "DID 0100 is read-only"
+    answer: B
+    reasoning: >
+      DID 0100 holds 2 bytes, the request carries 3 (AA BB CC), so the total length check fails: NRC 0x13.
+      Security would give 0x33, read-only 0x31, wrong session 0x7F.
+
+  - level: 4
+    id: cd-uds-0x2e-L4
+    tags: [nrc-priority, security, message-length]
+    learn_ref: cd/uds/0x2E#nrc
+    spec_ref: ISO 14229-1 §10.7.4, Figure 21
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.903 7E0 10 13 2E F1 90 57 30 4C
+      - 1.907 7E8 30 00 00
+      - 1.908 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 1.909 7E0 22 32 33 34 35 36 37
+      - 1.921 7E8 ?? ?? ?? ??
+    question: The VIN is one byte short (16 bytes) and security is locked. What does the ECU answer?
+    options:
+      A: "`03 7F 2E 13`"
+      B: "`03 7F 2E 33`"
+      C: "`03 7F 2E 31`"
+      D: "`03 7F 2E 7F`"
+    answer: B
+    reasoning: >
+      Order of checks for 0x2E: minimum length, DID supported in session (0x31), security (0x33),
+      then total length (0x13). Security fails first, so 0x33 wins over 0x13.
+
+  - level: 5
+    id: cd-uds-0x2e-L5
+    tags: [nrc78, p2-p2star]
+    learn_ref: cd/uds/0x2E#connections
+    spec_ref: ISO 14229-1 §7.5; ISO 14229-2 (P2* handling, to verify)
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 A5 C3 6E F1
+      - 1.589 7E8 02 67 02
+      - 2.102 7E0 10 14 2E F1 90 57 30 4C
+      - 2.106 7E8 30 00 00
+      - 2.107 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 2.108 7E0 22 32 33 34 35 36 37 38
+      - 2.131 7E8 03 7F 2E 78
+      - 4.131 7E8 03 7F 2E 78
+      - 6.131 7E8 03 7F 2E 78
+      - 7.319 7E8 03 6E F1 90
+    question: The final response comes 5.2 s after the request, longer than P2* (5000 ms). Is this a timing violation?
+    options:
+      A: "Yes, the whole request must finish within P2*"
+      B: "No, each NRC 0x78 restarts the P2* wait; the longest gap between two responses is 2 s"
+      C: "No, P2* does not apply to 0x2E"
+      D: "Yes, the ECU should have answered within P2 (50 ms)"
+    answer: B
+    reasoning: >
+      The first answer (7F 2E 78) came 23 ms after the request, within P2. Every new 0x78 restarts the
+      tester's P2* wait. Gaps are 2.0 s, 2.0 s and 1.2 s, all below 5 s, so the timing is correct.

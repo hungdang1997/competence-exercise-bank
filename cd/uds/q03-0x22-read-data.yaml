@@ -1,0 +1,119 @@
+id: cd-uds-0x22
+track: CD
+skill: uds/0x22
+title: 0x22 ReadDataByIdentifier
+config:
+  - "ECU A: 0x7E0 / 0x7E8. ECU B: 0x7E1 / 0x7E9. Functional 0x7DF. Padding 0xCC."
+  - "DID F186 = active session (1 byte). DID F190 = VIN (17 bytes). DID 1234 is supported by ECU B only."
+levels:
+  - level: 1
+    id: cd-uds-0x22-L1
+    tags: [format]
+    learn_ref: cd/uds/0x22#format
+    spec_ref: ISO 14229-1 §10.2.3
+    trace:
+      - 1.215 7E8 04 62 F1 86 03
+    question: What does this frame mean?
+    options:
+      A: "Request to read DID F186"
+      B: "Positive response: DID F186 = 0x03, the ECU is in extendedDiagnosticSession"
+      C: "Negative response with NRC 0x86"
+      D: "Positive response: DID 0x6203"
+    answer: B
+    reasoning: >
+      0x62 = 0x22 + 0x40. Then DID F1 86, then its data 0x03. F186 holds the active session: 03 = extended.
+
+  - level: 2
+    id: cd-uds-0x22-L2
+    tags: [multi-frame, cantp]
+    learn_ref: cd/uds/0x22#multi-frame
+    spec_ref: ISO 15765-2 §9.6
+    trace:
+      - 1.206 7E0 03 22 F1 90
+      - 1.215 7E8 10 14 62 F1 90 57 30 4C
+      - 1.217 7E0 30 00 00
+      - 1.219 7E8 21 5A 5A 5A 31 4A 4B 31
+      - 1.221 7E8 22 32 33 34 35 36 37 38
+    question: How long is the UDS response, and why are there exactly two consecutive frames?
+    options:
+      A: "20 bytes: the first frame carries 6, each consecutive frame 7 (6 + 7 + 7)"
+      B: "17 bytes, the VIN only"
+      C: "14 bytes, as written in the first frame"
+      D: "20 bytes, because the flow control asked for 2 frames"
+    answer: A
+    reasoning: >
+      First frame 10 14: length 0x014 = 20 bytes (62 F1 90 + 17 VIN bytes). The first frame carries 6
+      data bytes, each consecutive frame 7: 6 + 7 + 7 = 20. Flow control 30 00 00 means block size 0
+      (send all), not "2 frames".
+
+  - level: 3
+    id: cd-uds-0x22-L3
+    tags: [multi-frame, cantp, flow-control]
+    learn_ref: cd/uds/0x22#multi-frame
+    spec_ref: ISO 15765-2 §9.6.5, §9.8 (N_Bs)
+    trace:
+      - 1.206 7E0 03 22 F1 90
+      - 1.215 7E8 10 14 62 F1 90 57 30 4C
+      - 2.410 7E0 03 22 F1 90
+      - 2.419 7E8 10 14 62 F1 90 57 30 4C
+    question: The tester never gets the full VIN and keeps retrying. Why?
+    options:
+      A: "The ECU does not support DID F190"
+      B: "The tester never sends a Flow Control after the first frame, so the ECU aborts the transfer"
+      C: "The first-frame length is wrong"
+      D: "DID F190 needs extendedDiagnosticSession"
+    answer: B
+    reasoning: >
+      After a first frame the sender waits for Flow Control (30 xx xx). None comes from 0x7E0, so the
+      ECU's N_Bs timer expires and it drops the message. The ECU does answer, so F190 is supported.
+
+  - level: 4
+    id: cd-uds-0x22-L4
+    tags: [multiple-did, nrc]
+    learn_ref: cd/uds/0x22#behaviour
+    spec_ref: ISO 14229-1 §10.2.1, §10.2.4
+    trace:
+      - 1.206 7E0 05 22 F1 86 12 34
+      - 1.216 7E8 ?? ?? ?? ?? ??
+    question: The tester asks ECU A for F186 and 1234 in one request. What does ECU A answer?
+    options:
+      A: "`04 62 F1 86 01`: only the supported DID"
+      B: "`03 7F 22 31`: requestOutOfRange"
+      C: "`07 62 F1 86 01 12 34 00`"
+      D: "Nothing"
+    answer: A
+    reasoning: >
+      With several DIDs the ECU answers the supported ones and skips the others. NRC 0x31 is sent only if
+      none of the DIDs is supported. ECU A is in defaultSession, so F186 = 01.
+
+  - level: 5
+    id: cd-uds-0x22-L5
+    tags: [functional-addressing, nrc-suppression, multi-frame]
+    learn_ref: cd/uds/0x22#connections
+    spec_ref: ISO 14229-1 §7.5.4; ISO 15765-2 §8.3
+    trace:
+      - 1.206 7DF 03 22 F1 86
+      - 1.214 7E8 04 62 F1 86 01
+      - 1.216 7E9 04 62 F1 86 01
+      - 2.508 7DF 03 22 12 34
+      - 2.517 7E9 05 62 12 34 0A 0B
+      - 3.804 7DF 03 22 F1 90
+      - 3.813 7E8 10 14 62 F1 90 57 30 4C
+      - 3.815 7E0 30 00 00
+      - 3.816 7E9 10 14 62 F1 90 57 31 4D
+      - 3.818 7E1 30 00 00
+      - 3.818 7E8 21 5A 5A 5A 31 4A 4B 31
+      - 3.820 7E9 21 5A 5A 5A 32 4A 4B 32
+      - 3.821 7E8 22 32 33 34 35 36 37 38
+      - 3.823 7E9 22 32 33 34 35 36 37 39
+    question: ECU A (0x7E8) stays silent on DID 1234 but answers F190 with a multi-frame response. Why?
+    options:
+      A: "Multi-frame is not allowed with functional addressing, so ECU A should not have answered F190"
+      B: "For functional requests NRC 0x31 is suppressed, so ECU A sends nothing for an unsupported DID"
+      C: "ECU A was busy with ECU B's response"
+      D: "DID 1234 is secured in ECU A"
+    answer: B
+    reasoning: >
+      ECU A does not support 1234, which would give NRC 0x31. On a functional request 0x31 (and
+      0x11, 0x12, 0x7E, 0x7F) is never sent. The single-frame limit applies to the functional request,
+      not to the response: each ECU answers physically, with its own flow control IDs (7E0 / 7E1).

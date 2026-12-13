@@ -1,0 +1,123 @@
+id: cd-uds-0x31
+track: CD
+skill: uds/0x31
+title: 0x31 RoutineControl
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
+  - "RID 0203 = self-test (extended, no security); result byte 00 passed, 01 failed, 02 running."
+  - "RID 0301 = calibration reset (extended, secured). RID FF00 = erase memory (programming session); status byte 00 OK, 01 failed."
+levels:
+  - level: 1
+    id: cd-uds-0x31-L1
+    tags: [format]
+    learn_ref: cd/uds/0x31#format
+    spec_ref: ISO 14229-1 §13.2.3
+    trace:
+      - 1.218 7E8 04 71 01 02 03
+    question: What does this frame mean?
+    options:
+      A: "Positive response: routine 0x0203 was started"
+      B: "Positive response: routine 0x0203 finished and passed"
+      C: "Request to start routine 0x0203"
+      D: "Negative response for routine 0x0203"
+    answer: A
+    reasoning: >
+      0x71 = 0x31 + 0x40. Sub-function 0x01 = startRoutine, then RID 02 03. Starting tells nothing about
+      the result; use requestRoutineResults (0x03).
+
+  - level: 2
+    id: cd-uds-0x31-L2
+    tags: [routine-results]
+    learn_ref: cd/uds/0x31#behaviour
+    spec_ref: ISO 14229-1 §13.2.2
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.604 7E0 04 31 01 02 03
+      - 1.614 7E8 04 71 01 02 03
+      - 3.620 7E0 04 31 03 02 03
+      - 3.630 7E8 05 71 03 02 03 01
+    question: What is the result of the self-test?
+    options:
+      A: "Failed (result byte 01)"
+      B: "Passed, because the response is positive"
+      C: "Still running"
+      D: "Unknown, 0x03 is the routine ID"
+    answer: A
+    reasoning: >
+      71 03 02 03 = positive response to requestRoutineResults for RID 0203. The positive response only
+      means the request was handled; the result is in the data: 01 = failed.
+
+  - level: 3
+    id: cd-uds-0x31-L3
+    tags: [nrc, sequence]
+    learn_ref: cd/uds/0x31#nrc
+    spec_ref: ISO 14229-1 §13.2.4
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.604 7E0 04 31 03 02 03
+      - 1.614 7E8 03 7F 31 24
+    question: Why does the ECU answer NRC 0x24?
+    options:
+      A: "Results were requested before the routine was started"
+      B: "RID 0203 does not exist"
+      C: "Wrong session"
+      D: "Security is locked"
+    answer: A
+    reasoning: >
+      0x24 requestSequenceError: no results are available because startRoutine was never sent.
+      An unknown RID would give 0x31.
+
+  - level: 4
+    id: cd-uds-0x31-L4
+    tags: [nrc-priority, security]
+    learn_ref: cd/uds/0x31#nrc
+    spec_ref: ISO 14229-1 §13.2.4
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.604 7E0 04 31 01 03 01
+      - 1.614 7E8 ?? ?? ?? ??
+    question: What does the ECU answer when the tester starts RID 0301 without unlocking?
+    options:
+      A: "`03 7F 31 7F`"
+      B: "`03 7F 31 31`"
+      C: "`03 7F 31 33`"
+      D: "`03 7F 31 24`"
+    answer: C
+    reasoning: >
+      0x31 is supported in extended (no 0x7F) and RID 0301 exists (no 0x31). It is secured and security
+      is locked: 0x33 securityAccessDenied.
+
+  - level: 5
+    id: cd-uds-0x31-L5
+    tags: [nrc78, flashing, routine-results]
+    learn_ref: cd/uds/0x31#connections
+    spec_ref: ISO 14229-1 §13.2; §15
+    trace:
+      - 1.206 7E0 02 10 02
+      - 1.218 7E8 03 7F 10 78
+      - 1.731 7E8 06 50 02 00 32 01 F4
+      - 2.040 7E0 02 27 11
+      - 2.050 7E8 06 67 11 3E 01 A9 5C
+      - 2.101 7E0 06 27 12 C1 FE 56 A3
+      - 2.110 7E8 02 67 12
+      - 2.405 7E0 04 31 01 FF 00
+      - 2.417 7E8 03 7F 31 78
+      - 4.417 7E8 03 7F 31 78
+      - 5.902 7E8 05 71 01 FF 00 01
+      - 6.210 7E0 10 0B 34 00 44 00 08 00
+      - 6.214 7E8 30 00 00
+      - 6.215 7E0 21 00 00 03 00 00
+      - 6.226 7E8 04 74 20 0F 02
+    question: The flashing later fails at verification. Where is the first sign of the problem in this log?
+    options:
+      A: "At 5.902: the erase routine answered positively but with status 01 = failed"
+      B: "At 2.417: NRC 0x78 means the erase failed"
+      C: "At 1.218: the ECU could not enter programmingSession"
+      D: "Nowhere; 34 was accepted, so the erase was fine"
+    answer: A
+    reasoning: >
+      0x78 only means "wait". 71 01 FF 00 says the routine ran; the last byte 01 says it failed. The tester
+      ignored the status and went on to 0x34. Always check the routine status, not only the 0x71.

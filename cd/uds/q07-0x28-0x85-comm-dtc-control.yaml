@@ -1,0 +1,118 @@
+id: cd-uds-comm
+track: CD
+skill: uds/0x28
+title: 0x28 CommunicationControl / 0x85 ControlDTCSetting
+config:
+  - "ECU A: 0x7E0 / 0x7E8. Functional 0x7DF. Padding 0xCC."
+  - "0x28 and 0x85 are supported in extendedDiagnosticSession only."
+  - "DTC 0xC12300 in ECU A = lost communication with ECU B."
+levels:
+  - level: 1
+    id: cd-uds-comm-L1
+    tags: [format, dtc-setting]
+    learn_ref: cd/uds/0x85#format
+    spec_ref: ISO 14229-1 §9.9.3
+    trace:
+      - 1.215 7E8 02 C5 02
+    question: What does this frame mean?
+    options:
+      A: "Positive response: DTC setting is now off"
+      B: "Positive response: DTC setting is now on"
+      C: "Negative response with NRC 0x02"
+      D: "Request to switch DTC setting off"
+    answer: A
+    reasoning: >
+      0xC5 = 0x85 + 0x40. DTCSettingType 0x02 = off (0x01 = on).
+
+  - level: 2
+    id: cd-uds-comm-L2
+    tags: [format, communication-control]
+    learn_ref: cd/uds/0x28#format
+    spec_ref: ISO 14229-1 §9.5.2, Annex B.1
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.604 7E0 03 28 03 01
+      - 1.613 7E8 02 68 03
+    question: What did the tester switch off?
+    options:
+      A: "Reception and transmission of normal communication messages; diagnostics still work"
+      B: "All CAN traffic of the ECU, including diagnostics"
+      C: "Only transmission of network-management messages"
+      D: "Only reception of normal messages"
+    answer: A
+    reasoning: >
+      controlType 0x03 = disableRxAndTx. communicationType 0x01 = normal communication messages
+      (0x02 = network management, 0x03 = both). Diagnostic messages are never affected.
+
+  - level: 3
+    id: cd-uds-comm-L3
+    tags: [nrc, session]
+    learn_ref: cd/uds/0x28#nrc
+    spec_ref: ISO 14229-1 §9.2.1, Table 23
+    trace:
+      - 1.206 7E0 03 28 03 01
+      - 1.215 7E8 03 7F 28 7F
+    question: Why is the request rejected?
+    options:
+      A: "0x28 is not supported in defaultSession"
+      B: "communicationType 0x01 is not supported"
+      C: "The request is too long"
+      D: "Security is locked"
+    answer: A
+    reasoning: >
+      NRC 0x7F = serviceNotSupportedInActiveSession. The ECU starts in defaultSession; 0x28 needs a
+      non-default session (Table 23).
+
+  - level: 4
+    id: cd-uds-comm-L4
+    tags: [session-transition]
+    learn_ref: cd/uds/0x28#connections
+    spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 3)
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.604 7E0 03 28 03 01
+      - 1.613 7E8 02 68 03
+      - 1.905 7E0 02 85 02
+      - 1.914 7E8 02 C5 02
+      - 3.207 7E0 02 10 03
+      - 3.218 7E8 06 50 03 00 32 01 F4
+    question: After the last `10 03`, what is the state of normal communication and DTC setting?
+    options:
+      A: "Communication still disabled, DTC setting still off"
+      B: "Both back to normal"
+      C: "Communication back on, DTC setting still off"
+      D: "Both back to normal because security was relocked"
+    answer: A
+    reasoning: >
+      Moving from a non-default session to a non-default session (even the same one) keeps 0x28 and
+      0x85 states. Only security is relocked. Returning to defaultSession would reset both.
+
+  - level: 5
+    id: cd-uds-comm-L5
+    tags: [session-transition, flashing, functional-addressing]
+    learn_ref: cd/uds/0x28#connections
+    spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 4)
+    trace:
+      - 1.206 7DF 02 10 83
+      - 1.507 7DF 02 85 82
+      - 1.808 7DF 03 28 83 01
+      - 3.810 7DF 02 3E 80
+      - 5.811 7DF 02 3E 80
+      - 7.812 7DF 02 3E 80
+      - 9.110 7E0 02 10 01
+      - 9.121 7E8 06 50 01 00 32 01 F4
+      - 11.630 7E0 03 19 02 09
+      - 11.639 7E8 07 59 02 FF C1 23 00 09
+    question: Before flashing ECU B, the tester switched DTC setting off in all ECUs. Why does ECU A still store DTC 0xC12300 (lost communication with ECU B)?
+    options:
+      A: "10 01 sent to ECU A alone re-enabled its communication and DTC setting while ECU B was still silent"
+      B: "85 82 had the suppress bit, so it was not executed"
+      C: "28 83 01 never reached ECU A"
+      D: "ECU A needs 0x14 before DTC setting can be switched off"
+    answer: A
+    reasoning: >
+      Going back to defaultSession resets 0x28 and 0x85: ECU A sends and monitors again, and stores DTCs
+      again. ECU B is still silent (communication disabled), so ECU A detects the loss. Return all ECUs to
+      defaultSession together (functional 10 01), or after ECU B is back.

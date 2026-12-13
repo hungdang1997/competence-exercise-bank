@@ -1,0 +1,137 @@
+id: cd-uds-0x10
+track: CD
+skill: uds/0x10
+title: 0x10 DiagnosticSessionControl
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, S3 = 5 s."
+  - "Service 0x2E is supported in extendedDiagnosticSession only. DID F190 needs security unlock."
+levels:
+  - level: 1
+    id: cd-uds-0x10-L1
+    tags: [format, p2-p2star]
+    learn_ref: cd/uds/0x10#format
+    spec_ref: ISO 14229-1 §9.2.3, Table 29
+    trace:
+      - 1.217 7E8 06 50 03 00 32 01 F4
+    question: What does this frame mean?
+    options:
+      A: "Request from the tester to enter extendedDiagnosticSession"
+      B: "Positive response: ECU is in extendedDiagnosticSession, P2 = 50 ms, P2* = 5000 ms"
+      C: "Positive response: ECU is in extendedDiagnosticSession, P2 = 50 ms, P2* = 500 ms"
+      D: "Negative response with NRC 0x03"
+    answer: B
+    reasoning: >
+      0x50 = 0x10 + 0x40, so this is a positive response. 0x03 echoes extendedDiagnosticSession.
+      P2Server_max = 0x0032 x 1 ms = 50 ms. P2*Server_max = 0x01F4 x 10 ms = 5000 ms.
+      The two timing values use different resolutions.
+
+  - level: 2
+    id: cd-uds-0x10-L2
+    tags: [suppress-bit, session-transition]
+    learn_ref: cd/uds/0x10#format
+    spec_ref: ISO 14229-1 §9.2.2, Table 25
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 2.105 7E0 03 22 F1 86
+      - 2.113 7E8 04 62 F1 86 03
+      - 3.306 7E0 02 10 81
+      - 4.012 7E0 03 22 F1 86
+      - 4.021 7E8 04 62 F1 86 01
+    question: "`10 81` gets no response. DID F186 (active session) reads 03, then 01. Which conclusion is correct?"
+    options:
+      A: "The ECU did not receive 10 81 and is still in extendedDiagnosticSession"
+      B: "The ECU switched to defaultSession and sent no response because of the suppress bit"
+      C: "The ECU is faulty, it should have answered 50 01"
+      D: "The ECU entered an OEM-specific session 0x81"
+    answer: B
+    reasoning: >
+      0x81 = 0x01 (defaultSession) + bit 7 (suppressPosRspMsgIndicationBit).
+      The ECU changes session but sends no positive response. F186 confirms the change: 03 -> 01.
+
+  - level: 3
+    id: cd-uds-0x10-L3
+    tags: [nrc, message-length]
+    learn_ref: cd/uds/0x10#nrc
+    spec_ref: ISO 14229-1 §9.2.4, Table 30
+    trace:
+      - 1.206 7E0 03 10 03 00
+      - 1.218 7E8 03 7F 10 13
+    question: The tester wants extendedDiagnosticSession but is rejected. Why?
+    options:
+      A: "Session 0x03 is not supported by the ECU"
+      B: "The request has one extra byte (PCI = 03), so the ECU answers NRC 0x13"
+      C: "Vehicle conditions are not met"
+      D: "Security must be unlocked before entering extendedDiagnosticSession"
+    answer: B
+    reasoning: >
+      PCI 0x03 = 3 data bytes: 10 03 00. A 0x10 request has exactly 2 bytes, so the ECU answers
+      NRC 0x13 incorrectMessageLengthOrInvalidFormat. An unsupported session would give 0x12,
+      unmet conditions 0x22.
+
+  - level: 4
+    id: cd-uds-0x10-L4
+    tags: [session-transition, security]
+    learn_ref: cd/uds/0x10#transitions
+    spec_ref: ISO 14229-1 §9.2.1, Figure 7
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.618 7E0 02 27 01
+      - 1.628 7E8 06 67 01 5A 3C 91 0E
+      - 1.679 7E0 06 27 02 A5 C3 6E F1
+      - 1.688 7E8 02 67 02
+      - 2.790 7E0 02 10 03
+      - 2.801 7E8 06 50 03 00 32 01 F4
+      - 3.402 7E0 10 14 2E F1 90 57 30 4C
+      - 3.406 7E8 30 00 00
+      - 3.407 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 3.408 7E0 22 32 33 34 35 36 37 38
+      - 3.420 7E8 ?? ?? ?? ??
+    question: What does the ECU answer on the last line?
+    options:
+      A: "`03 6E F1 90`: write accepted"
+      B: "`03 7F 2E 33`: securityAccessDenied"
+      C: "`03 7F 2E 7F`: serviceNotSupportedInActiveSession"
+      D: "`03 7F 2E 13`: incorrect length"
+    answer: B
+    reasoning: >
+      Requesting extendedDiagnosticSession again while already in it re-initialises the session
+      and relocks security (Figure 7, transition 3). The session is still extended, so not 0x7F.
+      Security is locked again, so the write to F190 gets 0x33.
+
+  - level: 5
+    id: cd-uds-0x10-L5
+    tags: [s3, nrc-priority, tester-present]
+    learn_ref: cd/uds/0x10#transitions
+    spec_ref: ISO 14229-1 §9.2.1 Table 23; §7.5 Figure 5
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 A5 C3 6E F1
+      - 1.589 7E8 02 67 02
+      - 3.590 7E0 02 3E 80
+      - 5.091 7E0 03 22 F1 90
+      - 5.100 7E8 10 14 62 F1 90 57 30 4C
+      - 5.102 7E0 30 00 00
+      - 5.105 7E8 21 5A 5A 5A 31 4A 4B 31
+      - 5.108 7E8 22 32 33 34 35 36 37 38
+      - 7.110 7E0 02 3E 80
+      - 12.712 7E0 10 14 2E F1 90 57 30 4C
+      - 12.716 7E8 30 00 00
+      - 12.717 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 12.718 7E0 22 32 33 34 35 36 37 38
+      - 12.730 7E8 03 7F 2E 7F
+    question: Why is the write to DID F190 rejected with NRC 0x7F?
+    options:
+      A: "Security is locked; the ECU should have answered 0x33"
+      B: "No request for more than 5 s, S3 expired, the ECU fell back to defaultSession where 0x2E is not supported"
+      C: "The 2E message failed in CAN-TP because of a wrong Flow Control"
+      D: "3E 80 got no reply, so the session was cancelled"
+    answer: B
+    reasoning: >
+      Gap 7.110 -> 12.712 = 5.6 s, longer than S3 (5 s). The ECU silently returns to defaultSession
+      and relocks security. Not 0x33 because the "service supported in active session" check (0x7F)
+      comes before the security check (0x33). No reply to 3E 80 is expected (suppress bit).

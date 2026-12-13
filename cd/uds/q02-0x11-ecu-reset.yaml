@@ -1,0 +1,117 @@
+id: cd-uds-0x11
+track: CD
+skill: uds/0x11
+title: 0x11 ECUReset
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
+  - "The ECU rejects a reset while vehicle speed > 0 km/h."
+levels:
+  - level: 1
+    id: cd-uds-0x11-L1
+    tags: [format]
+    learn_ref: cd/uds/0x11#format
+    spec_ref: ISO 14229-1 §9.3.3
+    trace:
+      - 1.217 7E8 02 51 01
+    question: What does this frame mean?
+    options:
+      A: "Request for a hardReset"
+      B: "Positive response to ECUReset, resetType hardReset"
+      C: "Positive response to ECUReset, resetType softReset"
+      D: "Negative response, the reset failed"
+    answer: B
+    reasoning: >
+      0x51 = 0x11 + 0x40, a positive response. The echoed resetType 0x01 is hardReset
+      (0x02 keyOffOnReset, 0x03 softReset).
+
+  - level: 2
+    id: cd-uds-0x11-L2
+    tags: [session-transition, reset]
+    learn_ref: cd/uds/0x11#behaviour
+    spec_ref: ISO 14229-1 §9.3.1
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 2.004 7E0 02 11 01
+      - 2.015 7E8 02 51 01
+      - 3.520 7E0 03 22 F1 86
+      - 3.529 7E8 04 62 F1 86 01
+    question: The tester entered extendedDiagnosticSession, yet DID F186 reports 01 at the end. Why?
+    options:
+      A: "The ECU ignored 10 03"
+      B: "After a reset the ECU always starts in defaultSession"
+      C: "DID F186 reports the session before the last request"
+      D: "51 01 means the reset was refused"
+    answer: B
+    reasoning: >
+      The ECU sends 51 01 first, then resets. After start-up it is in defaultSession with security locked,
+      so F186 = 01.
+
+  - level: 3
+    id: cd-uds-0x11-L3
+    tags: [nrc]
+    learn_ref: cd/uds/0x11#nrc
+    spec_ref: ISO 14229-1 §9.3.4
+    trace:
+      - 1.206 7E0 02 11 01
+      - 1.217 7E8 03 7F 11 22
+    question: Why is the reset rejected?
+    options:
+      A: "Reset conditions are not met (for example the vehicle is moving)"
+      B: "0x11 is not allowed in defaultSession"
+      C: "The request length is wrong"
+      D: "Security must be unlocked first"
+    answer: A
+    reasoning: >
+      NRC 0x22 = conditionsNotCorrect. 0x11 is allowed in defaultSession (Table 23) and the length is
+      correct (PCI 02). In this ECU the reset is blocked while the vehicle moves.
+
+  - level: 4
+    id: cd-uds-0x11-L4
+    tags: [suppress-bit, reset, session-transition]
+    learn_ref: cd/uds/0x11#behaviour
+    spec_ref: ISO 14229-1 §9.3.1; §7.5
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.802 7E0 02 11 81
+      - 1.825 7E0 02 3E 00
+      - 3.026 7E0 03 22 F1 86
+      - 3.035 7E8 ?? ?? ?? ??
+    question: "`11 81` and `3E 00` get no reply. What does the ECU answer on the last line?"
+    options:
+      A: "`04 62 F1 86 01`"
+      B: "`04 62 F1 86 03`"
+      C: "`03 7F 22 7F`"
+      D: "Nothing, the suppress bit stays active"
+    answer: A
+    reasoning: >
+      0x81 = hardReset + suppress bit, so no positive response. 3E 00 is lost because the ECU is
+      still booting. After start-up the ECU is in defaultSession: F186 = 01. 0x22 is allowed in
+      defaultSession, so no 0x7F.
+
+  - level: 5
+    id: cd-uds-0x11-L5
+    tags: [nrc78, suppress-bit, p2-p2star]
+    learn_ref: cd/uds/0x11#connections
+    spec_ref: ISO 14229-1 §7.5 (note on NRC 0x78)
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.719 7E0 02 27 01
+      - 1.729 7E8 06 67 01 5A 3C 91 0E
+      - 1.780 7E0 06 27 02 A5 C3 6E F1
+      - 1.789 7E8 02 67 02
+      - 2.401 7E0 02 11 82
+      - 2.443 7E8 03 7F 11 78
+      - 3.652 7E8 02 51 02
+    question: The tester set the suppress bit (`11 82`), but the ECU still sent `51 02`. Is this correct?
+    options:
+      A: "No, it is a bug: with the suppress bit there must be no positive response"
+      B: "Yes: once the ECU has sent NRC 0x78, a final response is mandatory whatever the suppress bit"
+      C: "Yes, because a keyOffOnReset always answers"
+      D: "No, 51 02 belongs to another request"
+    answer: B
+    reasoning: >
+      The ECU needed more than P2 (50 ms) and sent 7F 11 78 at 42 ms. After NRC 0x78 the final
+      response must be sent independent of the suppress bit. It came 1.2 s later, within P2* (5 s).

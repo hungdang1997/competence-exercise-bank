@@ -1,0 +1,137 @@
+id: cd-uds-0x27
+track: CD
+skill: uds/0x27
+title: 0x27 SecurityAccess
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC. Levels 0x01/0x02 in extendedDiagnosticSession."
+  - "Max 3 failed keys, then a 10 s delay. The delay also restarts at power-up if the last attempt failed."
+levels:
+  - level: 1
+    id: cd-uds-0x27-L1
+    tags: [format, seed-key]
+    learn_ref: cd/uds/0x27#format
+    spec_ref: ISO 14229-1 §9.4.3
+    trace:
+      - 1.216 7E8 06 67 01 5A 3C 91 0E
+    question: What does this frame mean?
+    options:
+      A: "Positive response to requestSeed level 0x01, seed = 5A 3C 91 0E"
+      B: "Positive response to sendKey, key accepted"
+      C: "Request with key 5A 3C 91 0E"
+      D: "Negative response with NRC 0x01"
+    answer: A
+    reasoning: >
+      0x67 = 0x27 + 0x40. Odd sub-function 0x01 = requestSeed, so the 4 bytes after it are the seed.
+
+  - level: 2
+    id: cd-uds-0x27-L2
+    tags: [seed-key]
+    learn_ref: cd/uds/0x27#behaviour
+    spec_ref: ISO 14229-1 §9.4.1
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 A5 C3 6E F1
+      - 1.589 7E8 02 67 02
+      - 2.802 7E0 02 27 01
+      - 2.812 7E8 06 67 01 00 00 00 00
+    question: Why is the second seed all zeros?
+    options:
+      A: "The level is already unlocked"
+      B: "The seed generator failed"
+      C: "The ECU is in the delay time"
+      D: "Seeds are only sent once per session"
+    answer: A
+    reasoning: >
+      If the requested level is already unlocked, the ECU answers with a seed of all zeros. A real seed is
+      never all zeros.
+
+  - level: 3
+    id: cd-uds-0x27-L3
+    tags: [nrc, sequence]
+    learn_ref: cd/uds/0x27#nrc
+    spec_ref: ISO 14229-1 §9.4.4
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 06 27 02 A5 C3 6E F1
+      - 1.529 7E8 03 7F 27 24
+    question: Why is the key rejected with NRC 0x24?
+    options:
+      A: "The key was sent without requesting a seed first"
+      B: "The key is wrong"
+      C: "Too many attempts"
+      D: "Wrong session"
+    answer: A
+    reasoning: >
+      0x24 = requestSequenceError: sendKey (0x02) must follow requestSeed (0x01). A wrong key would give 0x35.
+
+  - level: 4
+    id: cd-uds-0x27-L4
+    tags: [nrc, attempt-counter]
+    learn_ref: cd/uds/0x27#behaviour
+    spec_ref: ISO 14229-1 §9.4.4
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 11 22 33 44
+      - 1.589 7E8 03 7F 27 35
+      - 1.902 7E0 02 27 01
+      - 1.912 7E8 06 67 01 7B 20 E4 91
+      - 1.960 7E0 06 27 02 11 22 33 44
+      - 1.969 7E8 03 7F 27 35
+      - 2.301 7E0 02 27 01
+      - 2.311 7E8 06 67 01 C3 0A 55 6D
+      - 2.360 7E0 06 27 02 11 22 33 44
+      - 2.369 7E8 ?? ?? ?? ??
+    question: What does the ECU answer to the third wrong key?
+    options:
+      A: "`03 7F 27 35`"
+      B: "`03 7F 27 36`"
+      C: "`03 7F 27 37`"
+      D: "`03 7F 27 24`"
+    answer: B
+    reasoning: >
+      Wrong keys 1 and 2 give 0x35 invalidKey. The third reaches the limit (3), so the ECU answers
+      0x36 exceededNumberOfAttempts and starts the delay timer. 0x37 comes for requests during the delay.
+
+  - level: 5
+    id: cd-uds-0x27-L5
+    tags: [delay-timer, reset]
+    learn_ref: cd/uds/0x27#connections
+    spec_ref: ISO 14229-1 §9.4.1
+    trace:
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 11 22 33 44
+      - 1.589 7E8 03 7F 27 35
+      - 1.902 7E0 02 27 01
+      - 1.912 7E8 06 67 01 7B 20 E4 91
+      - 1.960 7E0 06 27 02 11 22 33 44
+      - 1.969 7E8 03 7F 27 35
+      - 2.301 7E0 02 27 01
+      - 2.311 7E8 06 67 01 C3 0A 55 6D
+      - 2.360 7E0 06 27 02 11 22 33 44
+      - 2.369 7E8 03 7F 27 36
+      - 4.402 7E0 02 27 01
+      - 4.412 7E8 03 7F 27 37
+      - 10.903 7E0 02 11 01
+      - 10.914 7E8 02 51 01
+      - 12.420 7E0 02 10 03
+      - 12.431 7E8 06 50 03 00 32 01 F4
+      - 14.533 7E0 02 27 01
+      - 14.543 7E8 03 7F 27 37
+    question: The 10 s delay started at 2.369 and has passed, and the ECU was reset. Why is the seed still refused?
+    options:
+      A: "The last attempt failed, so the delay timer restarted at power-up (only 3.6 s ago)"
+      B: "The reset did not happen"
+      C: "The tester must stay in defaultSession for 10 s"
+      D: "0x37 means the key is wrong"
+    answer: A
+    reasoning: >
+      The 10 s from 2.369 ended at 12.4 s, but the ECU reset at 10.9 s after a failed attempt. In that case
+      the delay starts again at power-up, so at 14.5 s only about 3.6 s of the new delay have passed: 0x37.

@@ -1,0 +1,137 @@
+id: cd-uds-download
+track: CD
+skill: uds/0x34
+title: 0x34 RequestDownload / 0x36 TransferData / 0x37 RequestTransferExit
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, programmingSession, security unlocked."
+  - "Some exercises use a small maxNumberOfBlockLength (0x0012) to keep the trace short."
+levels:
+  - level: 1
+    id: cd-uds-download-L1
+    tags: [format, block-length]
+    learn_ref: cd/uds/0x34#format
+    spec_ref: ISO 14229-1 §14.2.3
+    trace:
+      - 6.226 7E8 04 74 20 0F 02
+    question: What does this frame tell the tester?
+    options:
+      A: "Each TransferData request may be up to 0x0F02 = 3842 bytes, including SID and block counter"
+      B: "Each TransferData request may carry 3842 data bytes"
+      C: "The ECU accepts 0x20 = 32 blocks"
+      D: "The memory size is 0x0F02 bytes"
+    answer: A
+    reasoning: >
+      0x74 = 0x34 + 0x40. lengthFormatIdentifier 0x20: maxNumberOfBlockLength is 2 bytes long: 0x0F02 = 3842.
+      This length covers the whole 0x36 request: SID + blockSequenceCounter + data, so 3840 data bytes.
+
+  - level: 2
+    id: cd-uds-download-L2
+    tags: [block-length, block-sequence-counter, format]
+    learn_ref: cd/uds/0x36#format
+    spec_ref: ISO 14229-1 §14.2, §14.4, §14.5
+    trace:
+      - 1.206 7E0 10 0B 34 00 44 00 08 00
+      - 1.210 7E8 30 00 00
+      - 1.211 7E0 21 00 00 00 00 10
+      - 1.222 7E8 04 74 20 00 12
+      - 1.405 7E0 10 12 36 01 A0 A1 A2 A3
+      - 1.409 7E8 30 00 00
+      - 1.410 7E0 21 A4 A5 A6 A7 A8 A9 AA
+      - 1.411 7E0 22 AB AC AD AE AF
+      - 1.420 7E8 02 76 01
+      - 1.602 7E0 01 37
+      - 1.611 7E8 01 77
+    question: Why does the tester put exactly 16 data bytes into the TransferData request?
+    options:
+      A: "maxNumberOfBlockLength 0x0012 = 18 bytes for the whole request: 36 + counter + 16 data; the download size is also 16"
+      B: "CAN-TP limits a message to 16 bytes"
+      C: "The block sequence counter 01 means one block of 16 bytes"
+      D: "0x10 in the first frame means 16 bytes"
+    answer: A
+    reasoning: >
+      34 00 44: address 0x00080000, size 0x00000010 (16 bytes). 74 20 00 12: max 18 bytes per 0x36 request,
+      SID and counter included, so 16 data bytes. One block covers the download, then 37 / 77 closes it.
+
+  - level: 3
+    id: cd-uds-download-L3
+    tags: [nrc, block-sequence-counter]
+    learn_ref: cd/uds/0x36#nrc
+    spec_ref: ISO 14229-1 §14.4.4
+    trace:
+      - 2.105 7E0 10 12 36 01 A0 A1 A2 A3
+      - 2.109 7E8 30 00 00
+      - 2.110 7E0 21 A4 A5 A6 A7 A8 A9 AA
+      - 2.111 7E0 22 AB AC AD AE AF
+      - 2.123 7E8 02 76 01
+      - 2.205 7E0 10 12 36 03 B0 B1 B2 B3
+      - 2.209 7E8 30 00 00
+      - 2.210 7E0 21 B4 B5 B6 B7 B8 B9 BA
+      - 2.211 7E0 22 BB BC BD BE BF
+      - 2.223 7E8 03 7F 36 73
+    question: Why is the second block rejected?
+    options:
+      A: "The block counter jumped from 01 to 03"
+      B: "The block is too long"
+      C: "The ECU needs a new 0x34 first"
+      D: "The data is invalid"
+    answer: A
+    reasoning: >
+      After block 01 the ECU expects 02 (or a repeat of 01). 03 gives NRC 0x73 wrongBlockSequenceCounter.
+
+  - level: 4
+    id: cd-uds-download-L4
+    tags: [block-sequence-counter, retry]
+    learn_ref: cd/uds/0x36#behaviour
+    spec_ref: ISO 14229-1 §14.4.1
+    trace:
+      - 3.105 7E0 10 12 36 05 C0 C1 C2 C3
+      - 3.109 7E8 30 00 00
+      - 3.110 7E0 21 C4 C5 C6 C7 C8 C9 CA
+      - 3.111 7E0 22 CB CC CD CE CF
+      - 3.215 7E0 10 12 36 05 C0 C1 C2 C3
+      - 3.219 7E8 30 00 00
+      - 3.220 7E0 21 C4 C5 C6 C7 C8 C9 CA
+      - 3.221 7E0 22 CB CC CD CE CF
+      - 3.233 7E8 ?? ?? ??
+    question: The first block 05 got no answer and the tester repeats it. What does the ECU answer?
+    options:
+      A: "`02 76 05`"
+      B: "`03 7F 36 73`"
+      C: "`03 7F 36 24`"
+      D: "`02 76 06`"
+    answer: A
+    reasoning: >
+      A repeat of the previous counter is allowed. If the ECU already wrote block 05 it answers at once
+      without writing again; if not, it writes it now. Either way: 76 05.
+
+  - level: 5
+    id: cd-uds-download-L5
+    tags: [block-sequence-counter, rollover]
+    learn_ref: cd/uds/0x36#behaviour
+    spec_ref: ISO 14229-1 §14.4.2
+    trace:
+      - 45.105 7E0 10 12 36 FE D0 D1 D2 D3
+      - 45.109 7E8 30 00 00
+      - 45.110 7E0 21 D4 D5 D6 D7 D8 D9 DA
+      - 45.111 7E0 22 DB DC DD DE DF
+      - 45.123 7E8 02 76 FE
+      - 45.205 7E0 10 12 36 FF E0 E1 E2 E3
+      - 45.209 7E8 30 00 00
+      - 45.210 7E0 21 E4 E5 E6 E7 E8 E9 EA
+      - 45.211 7E0 22 EB EC ED EE EF
+      - 45.223 7E8 02 76 FF
+      - 45.305 7E0 10 12 36 01 F0 F1 F2 F3
+      - 45.309 7E8 30 00 00
+      - 45.310 7E0 21 F4 F5 F6 F7 F8 F9 FA
+      - 45.311 7E0 22 FB FC FD FE FF
+      - 45.323 7E8 03 7F 36 73
+    question: Large downloads always fail right after block 0xFF. What is the root cause?
+    options:
+      A: "After 0xFF the counter must roll over to 0x00; the tester jumps to 0x01"
+      B: "A download can have at most 255 blocks"
+      C: "The ECU's memory is full"
+      D: "The tester must send a new 0x34 every 255 blocks"
+    answer: A
+    reasoning: >
+      The counter starts at 0x01 after 0x34, then rolls over 0xFF -> 0x00, not to 0x01. A wrong value gives
+      0x73. The bug appears only with more than 255 blocks, so small files pass.

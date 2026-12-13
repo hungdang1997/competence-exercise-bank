@@ -1,0 +1,112 @@
+id: cd-uds-0x3e
+track: CD
+skill: uds/0x3E
+title: 0x3E TesterPresent
+config:
+  - "Tester 0x7E0, ECU 0x7E8, functional 0x7DF, padding 0xCC, S3 = 5 s."
+  - "DID 0100 (2 bytes) is writable in extendedDiagnosticSession; 0x2E is not supported in defaultSession."
+levels:
+  - level: 1
+    id: cd-uds-0x3e-L1
+    tags: [format]
+    learn_ref: cd/uds/0x3E#format
+    spec_ref: ISO 14229-1 §9.6.3
+    trace:
+      - 1.215 7E8 02 7E 00
+    question: What does this frame mean?
+    options:
+      A: "Positive response to TesterPresent"
+      B: "Negative response with NRC 0x00"
+      C: "Request TesterPresent with suppress bit"
+      D: "Positive response to 0x7E"
+    answer: A
+    reasoning: >
+      0x7E = 0x3E + 0x40. Sub-function 0x00 (zeroSubFunction) is the only one defined.
+
+  - level: 2
+    id: cd-uds-0x3e-L2
+    tags: [suppress-bit, functional-addressing, s3]
+    learn_ref: cd/uds/0x3E#behaviour
+    spec_ref: ISO 14229-1 §9.6
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 3.218 7DF 02 3E 80
+      - 5.219 7DF 02 3E 80
+      - 7.220 7DF 02 3E 80
+    question: Why are there no responses to `3E 80`, and why is it sent on 0x7DF?
+    options:
+      A: "Suppress bit set, so no response; functional ID keeps the sessions of all ECUs alive at once"
+      B: "The ECU is not in a session that supports 0x3E"
+      C: "0x7DF is a broadcast that ECUs never answer"
+      D: "The ECU only answers 3E 00 on 0x7E0"
+    answer: A
+    reasoning: >
+      0x80 = 0x00 + suppress bit. The ECU restarts S3 but sends nothing. Sending it functionally keeps
+      every ECU in its non-default session with one frame.
+
+  - level: 3
+    id: cd-uds-0x3e-L3
+    tags: [nrc, sub-function]
+    learn_ref: cd/uds/0x3E#format
+    spec_ref: ISO 14229-1 §9.6.2, §9.6.4
+    trace:
+      - 1.206 7E0 02 3E 01
+      - 1.215 7E8 03 7F 3E 12
+    question: Why is `3E 01` rejected?
+    options:
+      A: "TesterPresent needs extendedDiagnosticSession"
+      B: "Only sub-function 0x00 exists; 0x01 is not supported"
+      C: "The request is too short"
+      D: "The ECU is busy"
+    answer: B
+    reasoning: >
+      TesterPresent defines only zeroSubFunction (0x00, or 0x80 with suppress bit). Any other value gives
+      NRC 0x12 subFunctionNotSupported.
+
+  - level: 4
+    id: cd-uds-0x3e-L4
+    tags: [functional-addressing, nrc-suppression]
+    learn_ref: cd/uds/0x3E#connections
+    spec_ref: ISO 14229-1 §7.5.3, Table 5
+    trace:
+      - 1.206 7DF 02 3E 01
+    question: What does ECU 0x7E8 answer to this functional request?
+    options:
+      A: "`03 7F 3E 12`"
+      B: "`02 7E 01`"
+      C: "Nothing"
+      D: "`03 7F 3E 13`"
+    answer: C
+    reasoning: >
+      Physically the answer would be 7F 3E 12. On a functional request NRC 0x12 (also 0x11, 0x31, 0x7E,
+      0x7F) is suppressed, so the bus stays silent.
+
+  - level: 5
+    id: cd-uds-0x3e-L5
+    tags: [s3, timing-margin]
+    learn_ref: cd/uds/0x3E#behaviour
+    spec_ref: ISO 14229-1 §9.2.1 Table 23; ISO 14229-2 (S3)
+    trace:
+      - 1.206 7E0 02 10 03
+      - 1.217 7E8 06 50 03 00 32 01 F4
+      - 1.519 7E0 02 27 01
+      - 1.529 7E8 06 67 01 5A 3C 91 0E
+      - 1.580 7E0 06 27 02 A5 C3 6E F1
+      - 1.589 7E8 02 67 02
+      - 6.090 7DF 02 3E 80
+      - 10.592 7DF 02 3E 80
+      - 15.903 7DF 02 3E 80
+      - 16.205 7E0 05 2E 01 00 AA BB
+      - 16.216 7E8 03 7F 2E 7F
+    question: The tester script sends TesterPresent every 4.5 s, yet the write fails. What is the root cause and the fix?
+    options:
+      A: "One gap was 5.3 s, longer than S3, so the ECU fell back to defaultSession; send TesterPresent more often (e.g. every 2 s)"
+      B: "3E 80 has the suppress bit, so it does not restart S3; use 3E 00"
+      C: "Functional TesterPresent cannot keep a physical session; send it on 0x7E0"
+      D: "DID 0100 is not writable"
+    answer: A
+    reasoning: >
+      Gaps: 4.50 s, 4.50 s, then 5.31 s (tester PC jitter). 5.31 s > S3, so the ECU returned to
+      defaultSession, where 0x2E is not supported: 0x7F. 3E 80 does restart S3. A 4.5 s period leaves
+      no margin; use about half of S3.

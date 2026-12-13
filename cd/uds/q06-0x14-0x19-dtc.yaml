@@ -1,0 +1,109 @@
+id: cd-uds-dtc
+track: CD
+skill: uds/0x19
+title: 0x14 ClearDiagnosticInformation / 0x19 ReadDTCInformation
+config:
+  - "Tester 0x7E0, ECU 0x7E8, padding 0xCC. DTCStatusAvailabilityMask = 0xFF."
+  - "Status bits: 0 testFailed, 1 testFailedThisOperationCycle, 2 pendingDTC, 3 confirmedDTC, 4 testNotCompletedSinceLastClear, 5 testFailedSinceLastClear, 6 testNotCompletedThisOperationCycle, 7 warningIndicatorRequested."
+levels:
+  - level: 1
+    id: cd-uds-dtc-L1
+    tags: [format, clear-dtc]
+    learn_ref: cd/uds/0x14#format
+    spec_ref: ISO 14229-1 §11.2.3
+    trace:
+      - 1.240 7E8 01 54
+    question: What does this frame mean?
+    options:
+      A: "Positive response: DTCs were cleared"
+      B: "Request to clear all DTCs"
+      C: "Negative response to 0x14"
+      D: "Positive response to 0x19 with no DTC"
+    answer: A
+    reasoning: >
+      0x54 = 0x14 + 0x40. ClearDiagnosticInformation's positive response has no parameters.
+
+  - level: 2
+    id: cd-uds-dtc-L2
+    tags: [dtc-status, multi-frame]
+    learn_ref: cd/uds/0x19#status-byte
+    spec_ref: ISO 14229-1 §11.3, Annex D.2
+    trace:
+      - 1.206 7E0 03 19 02 09
+      - 1.215 7E8 10 0B 59 02 FF 12 34 56
+      - 1.217 7E0 30 00 00
+      - 1.219 7E8 21 09 AB CD EF 08
+    question: Two DTCs are reported. Which one is failing right now?
+    options:
+      A: "0x123456 (status 0x09: testFailed + confirmedDTC)"
+      B: "0xABCDEF (status 0x08: confirmedDTC)"
+      C: "Both, because both are confirmed"
+      D: "None, status 0x09 means the test passed"
+    answer: A
+    reasoning: >
+      Response: 59 02, availability mask FF, then DTC + status records. 0x123456 / 09 = bit 0 testFailed
+      and bit 3 confirmedDTC: failing now. 0xABCDEF / 08 = confirmed only: stored from the past, not failing now.
+
+  - level: 3
+    id: cd-uds-dtc-L3
+    tags: [nrc, message-length, clear-dtc]
+    learn_ref: cd/uds/0x14#format
+    spec_ref: ISO 14229-1 §11.2.2, §11.2.4
+    trace:
+      - 1.206 7E0 03 14 FF FF
+      - 1.215 7E8 03 7F 14 13
+    question: Why is the clear request rejected?
+    options:
+      A: "groupOfDTC has only 2 bytes; it must be 3 (FF FF FF = all groups)"
+      B: "Clearing DTCs needs extendedDiagnosticSession"
+      C: "Group FF FF is not supported"
+      D: "Conditions are not met"
+    answer: A
+    reasoning: >
+      0x14 takes a 3-byte groupOfDTC. 14 FF FF is one byte short: NRC 0x13. An unsupported group would give 0x31.
+
+  - level: 4
+    id: cd-uds-dtc-L4
+    tags: [dtc-status, status-mask]
+    learn_ref: cd/uds/0x19#status-mask
+    spec_ref: ISO 14229-1 §11.3.2 (reportDTCByStatusMask)
+    trace:
+      - 1.206 7E0 03 19 02 01
+      - 1.215 7E8 ?? ?? ?? ?? ?? ?? ?? ??
+    question: "Stored in the ECU: 0x123456 status 0x09, 0xABCDEF status 0x08. What does the ECU answer?"
+    options:
+      A: "`07 59 02 FF 12 34 56 09`"
+      B: "A multi-frame response with both DTCs"
+      C: "`03 59 02 FF`"
+      D: "`03 7F 19 31`"
+    answer: A
+    reasoning: >
+      A DTC is reported when (status AND mask) is not 0. Mask 0x01: 0x09 AND 0x01 = 1, reported.
+      0x08 AND 0x01 = 0, not reported. Payload 59 02 FF 12 34 56 09 = 7 bytes, single frame.
+
+  - level: 5
+    id: cd-uds-dtc-L5
+    tags: [dtc-status, clear-dtc, nrc78]
+    learn_ref: cd/uds/0x19#status-byte
+    spec_ref: ISO 14229-1 Annex D.2
+    trace:
+      - 1.206 7E0 03 19 02 09
+      - 1.215 7E8 07 59 02 FF 12 34 56 09
+      - 1.810 7E0 04 14 FF FF FF
+      - 1.822 7E8 03 7F 14 78
+      - 2.390 7E8 01 54
+      - 2.902 7E0 03 19 02 09
+      - 2.911 7E8 03 59 02 FF
+      - 4.903 7E0 03 19 02 09
+      - 4.912 7E8 07 59 02 FF 12 34 56 27
+    question: After the clear, DTC 0x123456 comes back with status 0x27. What does it tell you?
+    options:
+      A: "The fault is still present: failed now, failed this cycle, pending, failed since clear, but not confirmed yet"
+      B: "The DTC is confirmed again and the warning lamp is on"
+      C: "The clear did not work"
+      D: "The ECU reports old data from before the clear"
+    answer: A
+    reasoning: >
+      0x27 = bits 0, 1, 2, 5: testFailed, testFailedThisOperationCycle, pendingDTC, testFailedSinceLastClear.
+      Bit 3 (confirmed) and bit 7 (warning lamp) are 0. The clear worked (empty list at 2.911); the test ran
+      again and failed, so the fault is physically still there.

@@ -1,0 +1,131 @@
+id: com-can-frame
+track: COM
+skill: com/can-frame
+title: CAN frame fields
+config:
+  - "Classic CAN, 11-bit IDs, 500 kbit/s. One 8-byte frame takes about 0.25 ms on the bus."
+  - "ECU A sends 2B0 every 10 ms, DLC 8, payload 10 00 00 00 00 00 00 00."
+  - "ECU B sends 1A0 every 10 ms, DLC 8 (E2E: byte 0 CRC, byte 1 counter). ECU C only receives."
+  - "The log comes from CANoe on the same bus. It shows time, ID and data bytes. ErrorFrame marks an error frame."
+levels:
+  - level: 1
+    id: com-can-frame-L1
+    tags: [bit-stuffing, can-log]
+    learn_ref: com/tx/can-frame#stuffing
+    spec_ref: ISO 11898-1 §10.5, §10.4.2.6
+    trace:
+      - "0.000000 1A0 04 00 13 88 00 00 00 00"
+      - "0.000400 2B0 10 00 00 00 00 00 00 00"
+      - "0.010000 1A0 59 01 13 88 00 00 00 00"
+      - {l: "0.010400 2B0 10 00 00 00 00 00 00 00", hl: true}
+      - "0.020000 1A0 BE 02 13 88 00 00 00 00"
+    question: The 2B0 payload has long runs of 0 bits, so the transmitter must add stuff bits. Why does the log show no stuff bits and no CRC?
+    options:
+      A: "The CAN controller removes the stuff bits and checks the CRC. The log only shows the result: ID and data."
+      B: "Stuff bits are only added in the identifier, never in the data field"
+      C: "0 bits are recessive, so long runs of 0 need no stuff bits"
+      D: "The stuff bits are hidden inside the data bytes; the real payload is different"
+    answer: A
+    reasoning: >
+      From SOF to the end of the CRC, the transmitter adds one opposite bit after five equal bits, data field
+      included. 0 is dominant, and runs of either level are stuffed. Every receiver removes the stuff bits
+      and checks the CRC in hardware, so a CAN log never shows them.
+
+  - level: 2
+    id: com-can-frame-L2
+    tags: [arbitration, priority]
+    learn_ref: com/tx/arbitration#arbitration
+    spec_ref: ISO 11898-1 §10.8.6, §10.8.7, §6.11
+    trace:
+      - "0.080000 1A0 31 0B 13 88 00 00 00 00"
+      - "0.080400 2B0 10 00 00 00 00 00 00 00"
+      - "0.090000 1A0 BF 0C 13 88 00 00 00 00"
+      - {l: "0.100250 1A0 E2 0D 13 88 00 00 00 00", hl: true}
+      - {l: "0.100520 2B0 10 00 00 00 00 00 00 00", hl: true}
+    question: At 0.100000 ECU B (1A0) and ECU A (2B0) find the bus idle and start a frame at the same bit. 1A0 appears first, 2B0 right after it, and there is no ErrorFrame. Why?
+    options:
+      A: "The two frames collided and both were destroyed; CANoe hides the error frame"
+      B: "The higher ID has the higher priority, so 2B0 should be first and the log is in the wrong order"
+      C: "1A0 has the lower ID, so it wins arbitration bit by bit. ECU A lost at ID-27, which is not an error, and sent 2B0 again when the bus was free."
+      D: "CAN gives each ID a fixed time slot, and 2B0's slot comes after 1A0's"
+    answer: C
+    reasoning: >
+      During the ID, a dominant 0 overwrites a recessive 1. At ID-27, the first ID bit where they differ, ECU A
+      sends 1, reads back 0 and stops sending. Losing arbitration is not an error, so there is no error frame and
+      no TEC change. ECU A sends 2B0 again automatically when the bus is idle.
+
+  - level: 3
+    id: com-can-frame-L3
+    tags: [data-consistency, crc-error, retransmission]
+    learn_ref: com/tx/can-frame#purpose
+    spec_ref: ISO 11898-1 §6.6, §10.7, §10.10
+    trace:
+      - "0.140000 1A0 05 0E 13 88 00 00 00 00"
+      - "0.140400 2B0 10 00 00 00 00 00 00 00"
+      - "0.150000 1A0 04 00 13 88 00 00 00 00"
+      - {l: "0.150400 ErrorFrame", hl: true}
+      - {l: "0.150680 2B0 10 00 00 00 00 00 00 00", hl: true}
+      - "0.160000 1A0 59 01 13 88 00 00 00 00"
+    question: At 0.15 s only ECU C (error active) computes a wrong CRC for 2B0. CANoe and the other receivers got the bits right. Why does CANoe log no 2B0 from the first try, only the copy at 0.150680?
+    options:
+      A: "ECU C's error flag breaks the end of the frame for every node, so all of them drop it. ECU A sends it again."
+      B: "CANoe drops the frame because ECU C sent no ACK"
+      C: "The others keep the first frame; CANoe just logs the copy that ECU A sends for ECU C"
+      D: "ECU A saw the CRC error itself and stopped the frame before CANoe could log it"
+    answer: A
+    reasoning: >
+      ECU C sends its active error flag right after the ACK delimiter, inside EOF. Six dominant bits in EOF are a
+      form error for every other node, so the frame is invalid everywhere. ECU A sees the error, sends 2B0 again,
+      and all nodes take the new copy. A frame is taken by all nodes or by none.
+
+  - level: 4
+    id: com-can-frame-L4
+    tags: [frame-validation, eof, duplicate-frame]
+    learn_ref: com/tx/can-frame#eof
+    spec_ref: ISO 11898-1 §10.7, §10.11
+    trace:
+      - "0.200000 1A0 30 05 13 88 00 00 00 00"
+      - "0.200400 2B0 10 00 00 00 00 00 00 00"
+      - "0.210000 1A0 D7 06 13 88 00 00 00 00"
+      - {l: "0.210400 2B0 10 00 00 00 00 00 00 00", hl: true}
+      - {l: "0.210670 2B0 10 00 00 00 00 00 00 00", hl: true}
+      - "0.220000 1A0 8A 07 13 88 00 00 00 00"
+    question: ECU A's software queued 2B0 only once at 0.21 s, yet the log shows it twice, 0.27 ms apart. A disturbance hit the bus at the very last bit of EOF. Why are there two copies?
+    options:
+      A: "The disturbance gave an ACK error, so ECU A sent the frame again"
+      B: "For the receivers the frame was already valid before the last EOF bit. For ECU A it is valid only after that bit, so ECU A sent it again and receivers got it twice."
+      C: "CANoe logged the frame once when it was sent and once when it was acknowledged"
+      D: "The application ran its 10 ms task twice because of jitter"
+    answer: B
+    reasoning: >
+      Receivers accept a frame if it has no error up to the last-but-one EOF bit. The transmitter needs the
+      whole EOF. An error in the last EOF bit fails the frame only for ECU A, so it retransmits a frame the
+      receivers already took. An ACK error would have broken the frame for everyone, giving one copy.
+
+  - level: 5
+    id: com-can-frame-L5
+    tags: [arbitration, duplicate-id, bit-error]
+    learn_ref: com/tx/arbitration#arbitration
+    spec_ref: ISO 11898-1 §10.8.6, §10.9 a), §6.11
+    trace:
+      - "0.000000 1A0 04 00 13 88 00 00 00 00"
+      - "0.000400 2B0 10 00 00 00 00 00 00 00"
+      - {l: "0.005410 2B0 00 00 00 00 00 00 00 05", hl: true}
+      - "0.010000 1A0 59 01 13 88 00 00 00 00"
+      - "0.010400 2B0 10 00 00 00 00 00 00 00"
+      - {l: "0.016330 2B0 00 00 00 00 00 00 00 05", hl: true}
+      - "0.020000 1A0 BE 02 13 88 00 00 00 00"
+      - {l: "0.020260 ErrorFrame", hl: true}
+      - {l: "0.020380 ErrorFrame", hl: true}
+      - {l: "0.020500 ErrorFrame", hl: true}
+    question: ECU C (until now receive-only) got new software yesterday. ECU A only ever sends 2B0 with 10 00 00 00 00 00 00 00. What is the root cause of this log?
+    options:
+      A: "ECU A corrupts its own payload sometimes; the receivers see a CRC error"
+      B: "Bit stuffing changes the data bytes of some 2B0 frames"
+      C: "ECU C now also sends ID 2B0. Same ID means both win arbitration; they clash in the data field and give a bit error each time both start together."
+      D: "1A0 won arbitration against 2B0 and overwrote its data"
+    answer: C
+    reasoning: >
+      A 2B0 with data that ECU A never sends means a second transmitter of 2B0. Alone, ECU C's copy passes. At
+      0.02 s both copies are due in the same bit and start together. The IDs are equal, so both pass arbitration; at the
+      first different data bit ECU A sends 1, reads 0, and flags a bit error. Both retry together, so it repeats.

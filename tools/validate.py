@@ -15,11 +15,53 @@ REQUIRED = ["id", "track", "skill", "title", "levels"]
 LEVEL_REQUIRED = ["level", "id", "learn_ref", "spec_ref", "trace", "question", "options", "answer", "reasoning"]
 TX_IDS = {"7DF", "7E0", "7E1"}
 RX_IDS = {"7E8", "7E9"}
+COM_IDS = {"1A0", "2B0", "3C0", "ERRORFRAME"}   # COM training network (README)
+E2E_DATA_ID = {"1A0": 0x0A15}                     # E2E Profile 1 Data ID per message
 
 
-def parse_line(line: str):
+def crc8_p1(payload: list[int], data_id: int) -> int:
+    """AUTOSAR E2E Profile 1 CRC (CRC-8 SAE J1850, poly 0x1D), Data ID low then high byte, start 0x00."""
+    crc = 0
+    for b in [data_id & 0xFF, data_id >> 8] + payload:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def parse_line(line):
+    if isinstance(line, dict):
+        line = line.get("l", "")
     parts = str(line).split()
     return float(parts[0]), parts[1].upper(), [p.upper() for p in parts[2:]]
+
+
+def check_com_trace(trace: list, where: str, errors: list, crc_bad: set):
+    if not trace:
+        errors.append(f"{where}: COM exercises always show a CAN log (trace is empty)")
+    last_t = -1.0
+    for i, raw in enumerate(trace):
+        try:
+            t, can_id, data = parse_line(raw)
+        except Exception:
+            errors.append(f"{where}: unreadable trace line '{raw}'"); continue
+        if can_id not in COM_IDS | TX_IDS | RX_IDS:
+            errors.append(f"{where}: unknown CAN ID {can_id} (COM network: {sorted(COM_IDS)}, plus diagnostic IDs)")
+        if t < last_t:
+            errors.append(f"{where}: timestamps go backwards at '{raw}'")
+        last_t = t
+        if can_id == "ERRORFRAME" or can_id in TX_IDS | RX_IDS:
+            continue   # diagnostic frames are written without padding, as in the UDS files
+        if len(data) != 8:
+            errors.append(f"{where}: COM frames carry 8 bytes, got {len(data)} in '{raw}'")
+            continue
+        if can_id in E2E_DATA_ID and "??" not in data:
+            b = [int(x, 16) for x in data]
+            ok = crc8_p1(b[1:], E2E_DATA_ID[can_id]) == b[0]
+            if ok and i in crc_bad:
+                errors.append(f"{where}: line {i} listed in crc_bad but its CRC is correct")
+            if not ok and i not in crc_bad:
+                errors.append(f"{where}: wrong E2E CRC in '{raw}' (want {crc8_p1(b[1:], E2E_DATA_ID[can_id]):02X}; list the line index in crc_bad if intended)")
 
 
 def check_trace(trace: list, where: str, errors: list):
@@ -93,7 +135,10 @@ def main() -> int:
             if lv.get("answer") not in (lv.get("options") or {}):
                 errors.append(f"{where}: answer not in options")
             local: list[str] = []
-            check_trace(lv.get("trace", []), where, local)
+            if doc.get("track") == "COM":
+                check_com_trace(lv.get("trace", []), where, local, set(lv.get("crc_bad", [])))
+            else:
+                check_trace(lv.get("trace", []), where, local)
             for e in local:
                 (warnings if "ok if intended" in e else errors).append(e)
     for w in warnings:

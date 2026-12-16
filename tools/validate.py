@@ -29,6 +29,134 @@ def crc8_p1(payload: list[int], data_id: int) -> int:
     return crc
 
 
+# ------------------------------------------------------------------ COM practice topics (D36)
+TOPIC_REQUIRED = ["id", "title", "learn_ref", "spec_ref", "task", "log", "options", "answer", "reasoning"]
+TOPIC_IDS = {"2B0", "2C0", "2D0", "2D1", "2D2", "2D3", "3C0", "3D0", "7E0", "7E8"}
+RESTBUS_IDS = {"3D0", "7E0"}                 # sent by CANoe (Dir Tx); every other ID is a real ECU (Dir Rx)
+TOPIC_DATA_ID = {"2B0": 0x1B20}              # E2E Profile 1 Data ID in the topic logs
+
+
+def _crc8(data, poly, start, final_xor):
+    crc = start
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ poly) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc ^ final_xor
+
+
+def _crc16_ccitt(data):
+    crc = 0xFFFF
+    for b in data:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+    return crc
+
+
+# algo -> (expected CRC bytes from the payload, CRC bytes as sent)
+CRC_ALGOS = {
+    "j1850": lambda b: ([_crc8(b[1:8], 0x1D, 0xFF, 0xFF)], b[0:1]),        # byte 0 over bytes 1-7
+    "crc8-07-tail": lambda b: ([_crc8(b[0:7], 0x07, 0x00, 0x00)], b[7:8]),  # byte 7 over bytes 0-6
+    "crc16-ccitt": lambda b: (list(_crc16_ccitt(b[2:8]).to_bytes(2, "big")), b[0:2]),
+}
+
+
+def parse_log_row(raw: str):
+    """'t chn ID Dir DLC bytes...' or 't chn RxErr|TxErr' (error frame: Dir only, empty ID)."""
+    p = str(raw).split()
+    if len(p) == 3 and p[2] in ("RxErr", "TxErr"):
+        return float(p[0]), p[1], "", p[2], None, []
+    t, chn, can_id, d, dlc = float(p[0]), p[1], p[2].upper(), p[3], int(p[4])
+    return t, chn, can_id, d, dlc, [x.upper() for x in p[5:]]
+
+
+def check_topic_log(v: dict, where: str, errors: list):
+    log = v.get("log") or []
+    if not log:
+        errors.append(f"{where}: a COM practice variant always has a CAN log")
+    crc_bad = set(v.get("crc_bad", []))
+    chk = v.get("crc_check")
+    last_t = -1.0
+    for i, raw in enumerate(log):
+        try:
+            t, chn, can_id, d, dlc, data = parse_log_row(raw)
+        except Exception:
+            errors.append(f"{where}: unreadable log row {i} '{raw}'"); continue
+        if t < last_t:
+            errors.append(f"{where}: timestamps go backwards at row {i} '{raw}'")
+        last_t = t
+        if chn != "1":
+            errors.append(f"{where}: row {i}: channel must be 1")
+        if not can_id:
+            continue                                   # error frame row
+        if can_id not in TOPIC_IDS:
+            errors.append(f"{where}: row {i}: unknown CAN ID {can_id} (topic network: {sorted(TOPIC_IDS)})")
+        want_dir = "Tx" if can_id in RESTBUS_IDS else "Rx"
+        if d != want_dir:
+            errors.append(f"{where}: row {i}: {can_id} must have Dir {want_dir} (Rx = real ECU, Tx = restbus)")
+        if not 0 <= dlc <= 8 or dlc != len(data):
+            errors.append(f"{where}: row {i}: DLC {dlc} but {len(data)} data bytes")
+            continue
+        b = [int(x, 16) for x in data]
+        ok = None
+        if can_id in TOPIC_DATA_ID and len(b) >= 2:
+            full = b[1:] + [0] * (8 - len(b))          # a short frame: CRC as computed over the full payload
+            ok = crc8_p1(full, TOPIC_DATA_ID[can_id]) == b[0]
+        elif chk and can_id in chk.get("ids", []) and len(b) == 8:
+            want, got = CRC_ALGOS[chk["algo"]](b)
+            ok = want == list(got)
+        if ok is None:
+            continue
+        if ok and i in crc_bad:
+            errors.append(f"{where}: row {i} listed in crc_bad but its CRC is correct")
+        if not ok and i not in crc_bad:
+            errors.append(f"{where}: row {i} has a wrong CRC '{raw}' (list the row in crc_bad if intended)")
+    for i in crc_bad:
+        if i >= len(log):
+            errors.append(f"{where}: crc_bad row {i} is outside the log")
+
+
+def check_requirements(reqs, where: str, errors: list):
+    for r in reqs or []:
+        if isinstance(r, dict):
+            if not isinstance(r.get("t"), str) or not all(isinstance(s, str) for s in r.get("sub", [])):
+                errors.append(f"{where}: a nested requirement needs t: text and sub: [text, ...]")
+        elif not isinstance(r, str):
+            errors.append(f"{where}: requirements are text lines")
+
+
+def check_topic(doc: dict, rel, errors: list, seen_ids: set):
+    """COM practice topic (D36): variants without levels; requirements, task, log, 4 options."""
+    variants = doc.get("variants") or []
+    if not variants:
+        errors.append(f"{rel}: a topic needs at least one variant")
+    check_requirements(doc.get("requirements"), str(rel), errors)
+    for n, v in enumerate(variants, 1):
+        where = f"{rel} V{n}"
+        for k in TOPIC_REQUIRED:
+            if k not in v:
+                errors.append(f"{where}: missing '{k}'")
+        if v.get("id") in seen_ids:
+            errors.append(f"{rel}: duplicate id {v.get('id')}")
+        seen_ids.add(v.get("id"))
+        if not (v.get("requirements") or doc.get("requirements")):
+            errors.append(f"{where}: no requirements (variant or topic level)")
+        check_requirements(v.get("requirements"), where, errors)
+        if sorted(v.get("options") or {}) != ["A", "B", "C", "D"]:
+            errors.append(f"{where}: needs exactly the four options A to D")
+        if v.get("answer") not in (v.get("options") or {}):
+            errors.append(f"{where}: answer not in options")
+        code = v.get("code")
+        if code is not None and (code.get("lang") not in ("python", "capl") or not code.get("text")):
+            errors.append(f"{where}: code needs lang (python | capl) and text")
+        if v.get("crc_check") and v["crc_check"].get("algo") not in CRC_ALGOS:
+            errors.append(f"{where}: unknown crc_check algo (known: {sorted(CRC_ALGOS)})")
+        if "#" not in str(v.get("learn_ref", "")):
+            errors.append(f"{where}: learn_ref must name a Learn page and section (page#section)")
+        check_topic_log(v, where, errors)
+
+
 def parse_line(line):
     if isinstance(line, dict):
         line = line.get("l", "")
@@ -117,6 +245,15 @@ def main() -> int:
             doc = yaml.safe_load(f.read_text(encoding="utf-8"))
         except yaml.YAMLError as e:
             errors.append(f"{rel}: YAML error {e}"); continue
+        if doc.get("scoring") == "topic":
+            for k in ["id", "track", "skill", "title", "variants"]:
+                if k not in doc:
+                    errors.append(f"{rel}: missing '{k}'")
+            if doc.get("id") in seen_ids:
+                errors.append(f"{rel}: duplicate id {doc.get('id')}")
+            seen_ids.add(doc.get("id"))
+            check_topic(doc, rel, errors, seen_ids)
+            continue
         for k in REQUIRED:
             if k not in doc:
                 errors.append(f"{rel}: missing '{k}'")

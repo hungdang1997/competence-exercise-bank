@@ -1,0 +1,142 @@
+# COM practice topic 1 (D36). Source: docs/com-exercises-draft.md in the app repo.
+id: com-topic-tx
+track: COM
+skill: com/topic-tx
+scoring: topic           # D36: per-topic score, variants without levels
+title: "Verify ECU A's transmission"
+config:
+  - "ECU A is the ECU under test. CANoe logs the bus. ECU C sends `3C0`."
+  - "Dir is CANoe's view: `Rx` = a frame a real ECU sent (ECU A, ECU C); `Tx` = a frame the restbus (CANoe's simulation of the other ECUs) sent."
+  - "`2B0` (ECU A, 20 ms, DLC 8): byte 0 CRC (E2E Profile 1); byte 1 bits 0–3 alive counter, bits 4–7 unused; byte 2 state; bytes 3–4 signal; bytes 5–7 unused."
+  - "`2C0` (ECU A, 10 ms, DLC 8): byte 0 CRC (E2E Profile 2); byte 1 bits 0–3 alive counter, bits 4–7 unused; bytes 2–3 signal; bytes 4–7 unused."
+variants:
+
+  - id: com-topic-tx-1
+    title: "Cycle time"
+    tags: [cycle-time]
+    learn_ref: com/tx/can-frame#purpose
+    spec_ref: "Training requirement REQ-TX-01"
+    requirements:
+      - "REQ-TX-01: ECU A sends `2B0` every 20 ms, with a tolerance of ±10 % (18–22 ms between frames)."
+    task: "Check the cycle time of `2B0`. Which frame breaks REQ-TX-01?"
+    log:
+      - "0.000000 1 2B0 Rx 8 19 03 02 03 20 00 00 00"
+      - "0.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "0.020000 1 2B0 Rx 8 97 04 02 03 20 00 00 00"
+      - "0.040000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+      - "0.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "0.067000 1 2B0 Rx 8 2D 06 02 03 20 00 00 00"
+      - "0.080000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
+      - "0.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "0.100000 1 2B0 Rx 8 2C 08 02 03 20 00 00 00"
+    options:
+      A: "`2B0` at 0.040000"
+      B: "`2B0` at 0.067000"
+      C: "`2B0` at 0.080000"
+      D: "None: the average cycle is 20 ms"
+    answer: B
+    reasoning: "The gaps are 20, 20, 27, 13 and 20 ms. The frame at 0.067 is 7 ms late. That makes the gap before it too long (27 ms) and the gap after it too short (13 ms). From 0.080 the 20 ms raster is back, so the frame at 0.080 is not the problem. An average of 20 ms hides single late frames, so option D is wrong."
+
+  - id: com-topic-tx-2
+    title: "DLC"
+    tags: [dlc]
+    learn_ref: com/tx/can-frame#control
+    spec_ref: "Training requirement REQ-TX-02"
+    requirements:
+      - "REQ-TX-02: `2B0` is always sent with DLC 8."
+    task: "Check the DLC of every `2B0`. Which frame breaks REQ-TX-02?"
+    log:
+      - "1.000000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
+      - "1.020000 1 2B0 Rx 8 2C 08 02 03 20 00 00 00"
+      - "1.040000 1 2B0 Rx 8 71 09 02 03 20 00 00 00"
+      - "1.060000 1 2B0 Rx 6 96 0A 02 03 20 00"
+      - "1.080000 1 2B0 Rx 8 CB 0B 02 03 20 00 00 00"
+    options:
+      A: "None: the data in all frames is correct"
+      B: "`2B0` at 1.060000"
+      C: "`2B0` at 1.080000"
+      D: "All frames: DLC 8 must be padded with `CC`"
+    answer: B
+    reasoning: "The frame at 1.060 has DLC 6: bytes 6 and 7 are missing. Its first six bytes look normal, and its counter goes on correctly, so only the DLC column shows the fault. A receiver that expects 8 bytes may drop this frame. Padding with `CC` applies to diagnostic frames; COM signals use the bytes defined in the layout, so D is wrong."
+
+  - id: com-topic-tx-3
+    title: "Unused bits"
+    tags: [unused-bits]
+    learn_ref: com/tx/can-frame#data
+    spec_ref: "Training requirement REQ-TX-03"
+    requirements:
+      - "REQ-TX-03: Unused bits in `2B0` are sent as 0. These are bits 4–7 of byte 1, and bytes 5–7."
+      - "REQ-TX-04: The alive counter is in bits 0–3 of byte 1."
+    task: "Check the unused bits. Which frame breaks REQ-TX-03?"
+    log:
+      - "2.000000 1 2B0 Rx 8 97 04 02 03 20 00 00 00"
+      - "2.020000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+      - "2.040000 1 2B0 Rx 8 94 16 02 03 20 00 00 00"
+      - "2.060000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
+      - "2.080000 1 2B0 Rx 8 2C 08 02 03 20 00 00 00"
+    options:
+      A: "`2B0` at 2.000000"
+      B: "`2B0` at 2.040000"
+      C: "`2B0` at 2.060000"
+      D: "None: the counter goes 4, 5, 6, 7, 8 without a gap"
+    answer: B
+    reasoning: "Byte 1 at 2.040 is `16`: the low nibble is the counter 6, which is correct, but the high nibble is 1. Bit 4 is an unused bit and must be 0. When you read byte 1 as one number (22) you miss this, so always split it into nibbles. The counter is correct, so D checks the wrong thing."
+
+  - id: com-topic-tx-4
+    title: "Alive counter: freeze and gap"
+    tags: [alive-counter]
+    learn_ref: com/tx/can-frame#data
+    spec_ref: "Training requirement REQ-TX-04 to 06; AUTOSAR E2E Profile 1"
+    requirements:
+      - "REQ-TX-04: The alive counter is in bits 0–3 of byte 1."
+      - "REQ-TX-05: The counter goes up by exactly 1 in every new frame."
+      - "REQ-TX-06: Profile 1: the counter runs 0 to 14, then starts again at 0."
+    task: "Check the alive counter of `2B0`. Which statement is right?"
+    log:
+      - "3.000000 1 2B0 Rx 8 71 09 02 03 20 00 00 00"
+      - "3.020000 1 2B0 Rx 8 96 0A 02 03 20 00 00 00"
+      - "3.040000 1 2B0 Rx 8 CB 0B 02 03 20 00 00 00"
+      - "3.060000 1 2B0 Rx 8 CB 0B 02 03 20 00 00 00"
+      - "3.080000 1 2B0 Rx 8 45 0C 02 03 20 00 00 00"
+      - "3.100000 1 2B0 Rx 8 FF 0E 02 03 20 00 00 00"
+      - "3.120000 1 2B0 Rx 8 FE 00 02 03 20 00 00 00"
+    options:
+      A: "One repeat at 3.060000 and one jump at 3.100000; 14 → 0 at 3.120000 is correct"
+      B: "One repeat at 3.060000; the rest is correct"
+      C: "One repeat at 3.060000, one jump at 3.100000 and one wrong rollover at 3.120000"
+      D: "Correct: a repeated value is allowed when the signal did not change"
+    answer: A
+    reasoning: "The counter goes 9, 10, 11, **11** (repeat: the counter froze for one frame), 12, **14** (jump: 13 was skipped), 0. In Profile 1, 14 → 0 is the normal rollover. The counter must change in every frame, whether or not the data changed, because the receiver uses it to see that each frame is new. That is why D is wrong."
+
+  - id: com-topic-tx-5
+    title: "Maximum counter value per profile"
+    tags: [alive-counter]
+    learn_ref: com/tx/can-frame#data
+    spec_ref: "Training requirement REQ-TX-06, 07; AUTOSAR E2E Profiles 1 and 2"
+    requirements:
+      - "REQ-TX-06: `2B0` uses Profile 1: the counter runs 0 to 14, then starts again at 0."
+      - "REQ-TX-07: `2C0` uses Profile 2: the counter runs 0 to 15, then starts again at 0."
+    task: "Check the counter rollover of both messages. Which one breaks its requirement?"
+    log:
+      - "4.000000 1 2B0 Rx 8 45 0C 02 03 20 00 00 00"
+      - "4.005000 1 2C0 Rx 8 68 0C 00 C8 00 00 00 00"
+      - "4.015000 1 2C0 Rx 8 35 0D 00 C8 00 00 00 00"
+      - "4.020000 1 2B0 Rx 8 18 0D 02 03 20 00 00 00"
+      - "4.025000 1 2C0 Rx 8 D2 0E 00 C8 00 00 00 00"
+      - "4.035000 1 2C0 Rx 8 D3 00 00 C8 00 00 00 00"
+      - "4.040000 1 2B0 Rx 8 FF 0E 02 03 20 00 00 00"
+      - "4.045000 1 2C0 Rx 8 8E 01 00 C8 00 00 00 00"
+      - "4.055000 1 2C0 Rx 8 69 02 00 C8 00 00 00 00"
+      - "4.060000 1 2B0 Rx 8 FE 00 02 03 20 00 00 00"
+      - "4.065000 1 2C0 Rx 8 34 03 00 C8 00 00 00 00"
+      - "4.075000 1 2C0 Rx 8 BA 04 00 C8 00 00 00 00"
+      - "4.080000 1 2B0 Rx 8 A3 01 02 03 20 00 00 00"
+      - "4.085000 1 2C0 Rx 8 E7 05 00 C8 00 00 00 00"
+      - "4.095000 1 2C0 Rx 8 00 06 00 C8 00 00 00 00"
+    options:
+      A: "`2B0`: it skips 15"
+      B: "`2C0`: it goes from 14 to 0 and never sends 15"
+      C: "Both"
+      D: "Neither: both roll over after 14"
+    answer: B
+    reasoning: "`2B0` (Profile 1) goes 12, 13, 14, 0, which is correct because 15 is never used in Profile 1. `2C0` (Profile 2) must go 13, 14, **15**, 0, but it jumps from 14 to 0. A receiver with Profile 2 sees a lost frame at every rollover. A typical cause is a counter implementation copied from a Profile 1 message."

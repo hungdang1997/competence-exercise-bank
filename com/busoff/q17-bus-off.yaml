@@ -76,7 +76,7 @@ levels:
     reasoning: >
       A retry follows an error frame within a fraction of a millisecond; here the gap is about 10 ms, the L1 wait
       of the training ECU. After the restart the controller sees 128 × 11 recessive bits and is error active with
-      both counters at 0, so 2B0 goes through and keeps its 10 ms cycle from the restart time. L2 (1 s) only
+      both counters at 0, so ECU A sends out 2B0 without errors and keeps its 10 ms cycle from the restart time. L2 (1 s) only
       starts after 5 bus-offs in a row.
 
   - level: 4
@@ -117,7 +117,7 @@ levels:
       - {l: "5.020510 ErrorFrame", hl: true}
       - "5.030000 1A0 E3 03 13 88 00 00 00 00"
       - "5.040000 1A0 6D 04 13 88 00 00 00 00"
-    question: "Vehicle log. ECU C reports a 2B0 timeout. ECU B's 1A0 goes through every time, without errors. At 5.02 s, when 2B0 is due, a burst of ErrorFrames appears (shortened here), then 2B0 is gone. Where do you look first?"
+    question: "Vehicle log. ECU C reports a 2B0 timeout. ECU B sends out 1A0 every time, without errors. At 5.02 s, when 2B0 is due, a burst of ErrorFrames appears (shortened here), then 2B0 is gone. Where do you look first?"
     options:
       A: "ECU B: it sent the error frames that killed 2B0"
       B: "ECU C: its timeout means its receive counter REC reached bus-off"

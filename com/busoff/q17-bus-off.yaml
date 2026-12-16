@@ -7,7 +7,7 @@ config:
   - "ECU A sends 2B0 every 10 ms, payload 10 00 00 00 00 00 00 00. ECU B sends 1A0 every 10 ms (E2E: byte 0 CRC, byte 1 counter). ECU C only receives."
   - "Error active: TEC and REC ≤ 127. Bus-off: TEC ≥ 256."
   - "Training ECU (OEM spec): fast recovery (L1) 10 ms, 5 times, then slow recovery (L2) 1 s. Bus-off DTC after 5 bus-offs in a row."
-  - "TEC and REC are not in the log; the question gives them when needed."
+  - "A real trace shows TxErr / RxErr on ErrorFrame lines. They are left out here, where the question asks you to work them out."
 levels:
   - level: 1
     id: com-bus-off-L1

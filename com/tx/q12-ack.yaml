@@ -1,7 +1,7 @@
 id: com-ack
 track: COM
 skill: com/ack
-title: ACK mechanism
+title: CAN ACK
 config:
   - "Classic CAN, 500 kbit/s. One try of 2B0 that ends in an error frame takes about 0.27 ms."
   - "ECU A sends 2B0 every 10 ms, DLC 8, payload 10 00 00 00 00 00 00 00."
@@ -11,7 +11,7 @@ levels:
   - level: 1
     id: com-ack-L1
     tags: [no-ack, retransmission]
-    learn_ref: com/tx/ack#no-ack
+    learn_ref: com/tx/can-ack#can-ack
     spec_ref: ISO 11898-1 §10.9 e), §6.11
     trace:
       - "0.000400 2B0 10 00 00 00 00 00 00 00"
@@ -35,7 +35,7 @@ levels:
   - level: 2
     id: com-ack-L2
     tags: [ack-meaning, timeout]
-    learn_ref: com/tx/ack#at-least-one
+    learn_ref: com/tx/can-ack#can-ack
     spec_ref: ISO 11898-1 §10.4.2.7, §6.4
     trace:
       - "1.000000 1A0 04 00 13 88 00 00 00 00"
@@ -58,7 +58,7 @@ levels:
   - level: 3
     id: com-ack-L3
     tags: [no-ack, error-flag, who-signals]
-    learn_ref: com/tx/ack#no-ack
+    learn_ref: com/tx/can-ack#can-ack
     spec_ref: ISO 11898-1 §10.9 e), §10.10, §10.12
     trace:
       - {l: "2.000250 ErrorFrame", hl: true}
@@ -79,7 +79,7 @@ levels:
   - level: 4
     id: com-ack-L4
     tags: [alone-on-bus, error-passive, tec]
-    learn_ref: com/tx/ack#alone-on-bus
+    learn_ref: com/tx/can-ack#can-ack
     spec_ref: ISO 11898-1 §13.1.4.2 c) 1), §13.1.4.3, §13.1.5
     trace:
       - {l: "0.000250 ErrorFrame", hl: true}
@@ -102,7 +102,7 @@ levels:
   - level: 5
     id: com-ack-L5
     tags: [alone-on-bus, bus-off, debugging]
-    learn_ref: com/tx/ack#alone-on-bus
+    learn_ref: com/tx/can-ack#can-ack
     spec_ref: ISO 11898-1 §13.1.4.2 c) 1), §13.1.4.4, §10.9 a)
     trace:
       - "0.000250 ErrorFrame"

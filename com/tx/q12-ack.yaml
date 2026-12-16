@@ -90,7 +90,7 @@ levels:
     question: "ECU A runs alone with CANoe in listen-only for one hour. The log starts like this. Its TEC was 0 at power-up. What is ECU A's state after the hour, and why?"
     options:
       A: "Bus-off: 32 ACK errors × 8 = 256"
-      B: "Bus-off, then CanSM recovery every 1 s for the whole hour"
+      B: "Bus-off, then a recovery every 1 s for the whole hour"
       C: "Error active, TEC 0: no other node saw an error"
       D: "Error passive, TEC 128: once error passive, an ACK error with nothing dominant during the passive flag does not raise TEC"
     answer: D

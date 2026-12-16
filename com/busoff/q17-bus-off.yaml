@@ -20,7 +20,7 @@ levels:
       - "0.010000 1A0 59 01 13 88 00 00 00 00"
       - {l: "0.020000 1A0 BE 02 13 88 00 00 00 00", hl: true}
       - {l: "0.030000 1A0 E3 03 13 88 00 00 00 00", hl: true}
-    question: ECU A went bus-off at 0.005 s, and CanSM has not restarted it yet. Why is there no 2B0, no ErrorFrame and nothing else from ECU A after that?
+    question: ECU A went bus-off at 0.005 s, and its L1 wait is not over yet. Why is there no 2B0, no ErrorFrame and nothing else from ECU A after that?
     options:
       A: "A bus-off node has no influence on the bus: no frames, no ACK, no error frames"
       B: "CANoe filters ECU A's bus-off message; it is sent every 10 ms instead of 2B0"
@@ -69,7 +69,7 @@ levels:
       - "2.022540 2B0 10 00 00 00 00 00 00 00"
     question: The ErrorFrame at 2.002266 is the last of 32 in a row; ECU A went bus-off there. What does the 2B0 at 2.012540 tell you?
     options:
-      A: "Fast recovery (L1): CanSM restarted ECU A after about 10 ms, the fault is gone, and ECU A is error active again with TEC = REC = 0"
+      A: "Fast recovery (L1): ECU A sent again after about 10 ms, the fault is gone, and ECU A is error active again with TEC = REC = 0"
       B: "ECU A never went bus-off: this is the normal retry right after an error frame"
       C: "Slow recovery (L2): the training ECU always waits 1 s first"
       D: "ECU A is still bus-off; another ECU sends 2B0 for it"
@@ -96,14 +96,14 @@ levels:
       - {l: "1.052270 ErrorFrame", hl: true}
     question: "A wiring fault makes every try of 2B0 fail. Each ErrorFrame shown is the last one of a burst of 32 (the rest of each burst and most 1A0 frames are left out). Between bursts ECU A is silent for about 10 ms four times, then for about 1 s. Why?"
     options:
-      A: "Each burst drives TEC to 256: bus-off. CanSM restarts ECU A after 10 ms (L1) for the first bus-offs, then after 1 s (L2); the DTC is set at the 5th bus-off."
+      A: "Each burst drives TEC to 256: bus-off. ECU A sends again after 10 ms (L1) for the first bus-offs, then after 1 s (L2); the DTC is set at the 5th bus-off."
       B: "The gap is the 128 × 11 recessive bits the controller needs; it gets longer as the bus gets busy"
       C: "The controller pauses by itself after every 32 errors"
       D: "Error frames lower TEC again, so ECU A recovers by itself after each burst"
     answer: A
     reasoning: >
-      Each failed try adds 8, so 32 failures end in bus-off. The controller does not restart by itself: CanSM
-      restarts it, first after 10 ms (fast recovery, L1), and after 5 bus-offs in a row every 1 s (slow recovery,
+      Each failed try adds 8, so 32 failures end in bus-off. ECU A comes back only after a wait:
+      first after 10 ms (fast recovery, L1), and after 5 bus-offs in a row every 1 s (slow recovery,
       L2). The 128 × 11 recessive bits take only about 2.8 ms at 500 kbit/s. At the 5th bus-off in a row the
       training ECU sets the DTC.
 

@@ -25,7 +25,8 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (until the next ignition cycle); - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
   ec:
@@ -33,7 +34,8 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
+        the same 500 ms in the band.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:
@@ -205,7 +207,8 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (until the next ignition cycle); - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (IR), '-', '-']]
   ec:
@@ -213,7 +216,8 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
+        the same 500 ms in the band.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:
@@ -436,7 +440,8 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (until the next ignition cycle); - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
   ec:
@@ -444,7 +449,8 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
+        the same 500 ms in the band.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:

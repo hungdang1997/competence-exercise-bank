@@ -7,9 +7,9 @@ skill: fm/topic-chart
 scoring: topic
 title: Predict ECU A's reaction from the fault list
 config: ['ECU A checks 0x1A0 every 10 ms. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 = PASSED after 5 good checks in a row. The debounce counter
-    jumps to 0 when the direction changes: the first failed check gives +1, the first good check gives −1.', 'Enable conditions are one decimal value, one bit per
-    condition: bit 0 = EC_SUPPLY_9V_16V, bit 1 = EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 clears when the supply voltage _AdcPhy_data_au16._0_
-    is below 9000 mV). While a needed bit is clear, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
+    moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions are one decimal value, one bit per condition: bit 0 = EC_SUPPLY_9V_16V, bit 1
+    = EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 clears when the supply voltage _AdcPhy_data_au16._0_ is below 9000 mV). While a needed bit
+    is clear, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
 variants:
 - id: fm-topic-chart-1
   level: 2
@@ -44,7 +44,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -56,10 +56,10 @@ variants:
         steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
           [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [150, '0x2F'], [300, '0x2E']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [150, 0], [300, 1]]
@@ -79,7 +79,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -88,12 +88,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [250, 1]]
@@ -113,7 +113,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -122,12 +122,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0]]
@@ -147,7 +147,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -156,12 +156,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [100, '0x2F'], [250, '0x00']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [250, 1]]
@@ -172,7 +172,7 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: B
-  reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 0x1A0 stops (chart A counts all the way up from −5, which takes 10 checks).',
+  reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 0x1A0 stops (chart A counts in steps of 1, so it needs 10 checks).',
     'Healing 5 checks: 0x1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared, the DTC stays stored as passive `0x2E` (chart
       D wrongly deletes it).', 'FID_ACC is RE: the ACC function is permitted again at PASSED (chart C keeps it inhibited, as an IR fault would).']
 - id: fm-topic-chart-2
@@ -213,7 +213,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -222,10 +222,10 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5], [420, 0], [430, -1], [440, -2], [450,
-            -3], [460, -4], [470, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5], [420, 0], [430, -2], [440, -4], [450,
+            -5]]
         hl: true
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [250, 1]]
@@ -253,7 +253,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -262,10 +262,10 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5], [420, 0], [430, -1], [440, -2], [450,
-            -3], [460, -4], [470, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5], [420, 0], [430, -2], [440, -4], [450,
+            -5]]
         hl: true
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0]]
@@ -293,7 +293,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -302,10 +302,10 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5], [420, 0], [430, -1], [440, -2], [450,
-            -3], [460, -4], [470, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5], [420, 0], [430, -2], [440, -4], [450,
+            -5]]
         hl: true
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [50, 0], [420, 1]]
@@ -333,7 +333,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -342,10 +342,10 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, -1], [220, -2], [230, -3], [240, -4], [250, -5], [420, 0], [430, -1], [440, -2], [450,
-            -3], [460, -4], [470, -5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5], [420, 0], [430, -2], [440, -4], [450,
+            -5]]
         hl: true
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [420, 1]]
@@ -393,7 +393,7 @@ variants:
       - t: 175
         label: 9 V back
       rows:
-      - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
+      - label: Supply voltage (mV)
         kind: analog
         min: 8000
         max: 13000
@@ -404,7 +404,7 @@ variants:
         lines:
         - v: 9000
           label: 9000 (EC)
-      - label: Enable conditions|_Dem_EnCoAllStates._isActive
+      - label: Enable conditions
         kind: num
         min: 0
         max: 3
@@ -414,7 +414,7 @@ variants:
         period: 10
         bad: [[50, 300]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -423,12 +423,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [180, 3], [190, 4], [200, 5]]
+        steps: [[0, -5], [60, -3], [70, -1], [180, 1], [190, 3], [200, 5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [200, '0x2F']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [200, 0]]
@@ -445,7 +445,7 @@ variants:
       - t: 175
         label: 9 V back
       rows:
-      - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
+      - label: Supply voltage (mV)
         kind: analog
         min: 8000
         max: 13000
@@ -456,7 +456,7 @@ variants:
         lines:
         - v: 9000
           label: 9000 (EC)
-      - label: Enable conditions|_Dem_EnCoAllStates._isActive
+      - label: Enable conditions
         kind: num
         min: 0
         max: 3
@@ -466,7 +466,7 @@ variants:
         period: 10
         bad: [[50, 300]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -475,12 +475,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5]]
+        steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [100, '0x2F']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0]]
@@ -497,7 +497,7 @@ variants:
       - t: 175
         label: 9 V back
       rows:
-      - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
+      - label: Supply voltage (mV)
         kind: analog
         min: 8000
         max: 13000
@@ -508,7 +508,7 @@ variants:
         lines:
         - v: 9000
           label: 9000 (EC)
-      - label: Enable conditions|_Dem_EnCoAllStates._isActive
+      - label: Enable conditions
         kind: num
         min: 0
         max: 3
@@ -518,7 +518,7 @@ variants:
         period: 10
         bad: [[50, 300]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -527,12 +527,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2], [175, 0], [180, 1], [190, 2], [200, 3], [210, 4], [220, 5]]
+        steps: [[0, -5], [60, -3], [70, -1], [175, -5], [180, -3], [190, -1], [200, 1], [210, 3], [220, 5]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00'], [220, '0x2F']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1], [220, 0]]
@@ -549,7 +549,7 @@ variants:
       - t: 175
         label: 9 V back
       rows:
-      - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
+      - label: Supply voltage (mV)
         kind: analog
         min: 8000
         max: 13000
@@ -560,7 +560,7 @@ variants:
         lines:
         - v: 9000
           label: 9000 (EC)
-      - label: Enable conditions|_Dem_EnCoAllStates._isActive
+      - label: Enable conditions
         kind: num
         min: 0
         max: 3
@@ -570,7 +570,7 @@ variants:
         period: 10
         bad: [[50, 300]]
         fault: timeout
-      - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
+      - label: Debounce counter
         kind: level
         min: -5
         max: 5
@@ -579,12 +579,12 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, 1], [70, 2]]
+        steps: [[0, -5], [60, -3], [70, -1]]
         hl: true
-      - label: Event state|_Dem_AllEventsState._1_._state
+      - label: Event state
         kind: hex
         steps: [[0, '0x00']]
-      - label: FID_ACC|_FiM_FidPermission._1_
+      - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
         steps: [[0, 1]]
@@ -595,6 +595,6 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: A
-  reasoning: ['isActive 2 = bit 0 clear: from 75 to 175 ms the counter is frozen at +2 (chart B keeps counting and fails at 100 ms).', 'Frozen, not reset: counting
-      goes on from +2 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 220 ms).',
+  reasoning: ['isActive 2 = bit 0 clear: from 75 to 175 ms the counter is frozen at −1 (chart B keeps counting and fails at 100 ms).', 'Frozen, not reset: counting
+      goes on from −1 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 220 ms).',
     '0x1A0 is still missing when the supply is back, so the fault must be detected (chart D never detects it).']

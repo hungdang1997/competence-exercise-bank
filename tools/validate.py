@@ -31,7 +31,7 @@ def crc8_p1(payload: list[int], data_id: int) -> int:
 
 # ------------------------------------------------------------------ COM practice topics (D36)
 TOPIC_REQUIRED = ["id", "title", "learn_ref", "spec_ref", "task", "options", "answer", "reasoning"]
-FM_CHART_KINDS = {"bit", "level", "hex", "value", "rx"}
+FM_CHART_KINDS = {"bit", "level", "hex", "value", "rx", "num"}
 TOPIC_IDS = {"2B0", "2C0", "2D0", "2D1", "2D2", "2D3", "3C0", "3D0", "7E0", "7E8"}
 RESTBUS_IDS = {"3D0", "7E0"}                 # sent by CANoe (Dir Tx); every other ID is a real ECU (Dir Rx)
 TOPIC_DATA_ID = {"2B0": 0x1B20}              # E2E Profile 1 Data ID in the topic logs

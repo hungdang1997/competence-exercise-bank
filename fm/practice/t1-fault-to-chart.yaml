@@ -56,9 +56,9 @@ variants:
         steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
           [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
-        steps: [[0, 0], [150, 1], [300, 1]]
+        steps: [[0, 0], [150, 1], [300, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -90,9 +90,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
-        steps: [[0, 0], [100, 1], [250, 1]]
+        steps: [[0, 0], [100, 1], [250, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -124,9 +124,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
-        steps: [[0, 0], [100, 1], [250, 1]]
+        steps: [[0, 0], [100, 1], [250, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -158,13 +158,13 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
         steps: [[0, 0], [100, 1], [250, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
-        steps: [[0, 1], [100, 0], [250, 1]]
+        steps: [[0, 1], [100, 0], [200, 1]]
         hl: true
   options:
     A: Reaction chart A
@@ -173,8 +173,9 @@ variants:
     D: Reaction chart D
   answer: B
   reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 0x1A0 stops (chart A counts in steps of 1, so it needs 10 checks).',
-    'Healing 5 checks: 0x1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared, the DTC stays stored as passive `0x2E` (chart
-      D wrongly deletes it).', 'FID_ACC is RE: the ACC function is permitted again at PASSED (chart C keeps it inhibited, as an IR fault would).']
+    'Healing 5 checks: 0x1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared and only then is the function permitted again
+      (chart D permits it at 200 ms, as soon as 0x1A0 is back, before PASSED).', 'FID_ACC is RE: the ACC function is permitted again at PASSED (chart C keeps it inhibited,
+      as an IR fault would).']
 - id: fm-topic-chart-2
   level: 3
   title: Irreversible reaction
@@ -397,10 +398,10 @@ variants:
         kind: analog
         min: 8000
         max: 13000
-        period: 10
-        ramp: 6
-        noise: 120
-        levels: [[0, 12000], [75, 8500], [175, 12000]]
+        period: 1
+        tau: 2.5
+        noise: 100
+        levels: [[0, 12000], [69, 8500], [175, 12000]]
         lines:
         - v: 9000
           label: 9000 (EC)
@@ -425,7 +426,7 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [180, 1], [190, 3], [200, 5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
         steps: [[0, 0], [200, 1]]
       - label: FID_ACC
@@ -449,10 +450,10 @@ variants:
         kind: analog
         min: 8000
         max: 13000
-        period: 10
-        ramp: 6
-        noise: 120
-        levels: [[0, 12000], [75, 8500], [175, 12000]]
+        period: 1
+        tau: 2.5
+        noise: 100
+        levels: [[0, 12000], [69, 8500], [175, 12000]]
         lines:
         - v: 9000
           label: 9000 (EC)
@@ -477,7 +478,7 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
         steps: [[0, 0], [100, 1]]
       - label: FID_ACC
@@ -501,10 +502,10 @@ variants:
         kind: analog
         min: 8000
         max: 13000
-        period: 10
-        ramp: 6
-        noise: 120
-        levels: [[0, 12000], [75, 8500], [175, 12000]]
+        period: 1
+        tau: 2.5
+        noise: 100
+        levels: [[0, 12000], [69, 8500], [175, 12000]]
         lines:
         - v: 9000
           label: 9000 (EC)
@@ -529,7 +530,7 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [175, -5], [180, -3], [190, -1], [200, 1], [210, 3], [220, 5]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
         steps: [[0, 0], [220, 1]]
       - label: FID_ACC
@@ -553,10 +554,10 @@ variants:
         kind: analog
         min: 8000
         max: 13000
-        period: 10
-        ramp: 6
-        noise: 120
-        levels: [[0, 12000], [75, 8500], [175, 12000]]
+        period: 1
+        tau: 2.5
+        noise: 100
+        levels: [[0, 12000], [69, 8500], [175, 12000]]
         lines:
         - v: 9000
           label: 9000 (EC)
@@ -581,7 +582,7 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1]]
         hl: true
-      - label: confirmedDTC|state bit 3
+      - label: testFailed|state bit 0
         kind: bit
         steps: [[0, 0]]
       - label: FID_ACC

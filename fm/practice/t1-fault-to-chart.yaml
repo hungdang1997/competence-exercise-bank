@@ -23,10 +23,10 @@ variants:
       groups: [['', 14], [FID, 2]]
       head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
         Debounce, Healing, FID_ACC, FID_LKA]
-      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, 'bit 0:
-            supply 9–16 V', counter, 5 checks, 5 checks, RE, N/A]]
-      notes: ['[[Debounce]] / [[Healing]]: failed / good checks in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition
-          cycle), N/A = not applicable.']
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+          counter, 5 checks, 5 checks, RE, N/A]]
+      notes: ['[[Enable condition group]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).', '[[Debounce]] / [[Healing]]: failed / good checks
+          in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.']
   task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The supply stays at 12 V. Which reaction chart shows what ECU A does?
   charts:
     A:
@@ -187,10 +187,10 @@ variants:
       groups: [['', 14], [FID, 2]]
       head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
         Debounce, Healing, FID_ACC, FID_LKA]
-      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, 'bit 0:
-            supply 9–16 V', counter, 5 checks, 5 checks, IR, N/A]]
-      notes: ['[[Debounce]] / [[Healing]]: failed / good checks in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition
-          cycle), N/A = not applicable.']
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+          counter, 5 checks, 5 checks, IR, N/A]]
+      notes: ['[[Enable condition group]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).', '[[Debounce]] / [[Healing]]: failed / good checks
+          in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.']
   task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The ignition is switched off at 380 ms and on again at 420 ms. Which reaction chart shows the
     ACC function correctly?
   charts:
@@ -375,8 +375,9 @@ variants:
       groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
-      rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`C101`', '`87`', DTC_ECU_B_LOST_COMM, 'bit 0: supply voltage 9 V to 16 V', 1A0 not received at
-            5 consecutive 10 ms checks (50 ms)., 1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC, '-', '-']]
+      notes: ['[[Enable condition (AND condition)]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).']
+      rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`C101`', '`87`', DTC_ECU_B_LOST_COMM, EC_SUPPLY_9V_16V, 1A0 not received at 5 consecutive 10 ms
+            checks (50 ms)., 1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC, '-', '-']]
   task: The restbus stops 1A0 at 50 ms and does not send it again. The supply is below 9 V from 75 to 175 ms (enable conditions value 2). Which reaction chart shows
     what ECU A does?
   charts:

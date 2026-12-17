@@ -10,7 +10,7 @@ config: ['ECU A checks 0x1A0 every 10 ms. Debounce 5 = FAILED after 5 failed che
     moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions are one decimal value, one bit per condition: bit 0: EC_SUPPLY_9V_16V, bit 1:
     EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 goes to 0 when the supply voltage _AdcPhy_data_au16._0_ has been below 9.0 V for 200 ms; it goes
     back to 1 only after 500 ms above 9.5 V (hysteresis)). A bit value of 0 means the EC is active (unfulfilled) and blocks fault logging: ECU A freezes the debounce
-    counter. A bit value of 1 means passive (fulfilled): checks are counted. At the start of an ignition cycle the debounce counter starts again from 0.']
+    counter. A bit value of 1 means passive (fulfilled): checks are counted. A new ignition cycle (CAN signal IG on) does not restart the debounce counter.']
 variants:
 - id: fm-topic-chart-1
   level: 2

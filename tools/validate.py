@@ -175,9 +175,14 @@ def check_fm_variant(v: dict, where: str, errors: list):
     for f in fault.get("formats", []):
         if any(len(r) != len(f.get("head", [])) for r in f.get("rows", [])):
             errors.append(f"{where}: fault format '{f.get('name')}': every row needs one cell per head column")
-    charts = v.get("charts") or {}
-    if sorted(charts) != ["A", "B", "C", "D"]:
-        errors.append(f"{where}: an FM variant needs charts A to D (one reaction chart per option)")
+    # either one reaction chart per option (charts A to D), or text options with an optional observed chart (chart:)
+    charts = dict(v.get("charts") or {})
+    if charts and sorted(charts) != ["A", "B", "C", "D"]:
+        errors.append(f"{where}: FM charts must be A to D (one reaction chart per option)")
+    if not charts and not all(isinstance(o, str) and len(o) > 20 for o in (v.get("options") or {}).values()):
+        errors.append(f"{where}: an FM variant without reaction charts needs full-sentence text options")
+    if v.get("chart"):
+        charts["stem"] = v["chart"]
     for k, c in charts.items():
         if c.get("type") != "fmchart" or not c.get("rows"):
             errors.append(f"{where}: chart {k} must be an fmchart with rows")

@@ -8,11 +8,11 @@ draft: true
 title: Reason through the functional chain
 config: ['ECU A checks 0x1A0 every 10 ms. A check fails if no 0x1A0 arrived since the last check. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 =
     PASSED after 5 good checks in a row. The debounce counter moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions (XCP `_Dem_EnCoAllStates._isActive`)
-    is one decimal value, one bit per EC (bit 0: EC_SUPPLY_9V_16V, bit 1: EC_IGNITION_ON, see Dem_Cfg.h under the EC logic). Bit 1 = fulfilled. While ECG_COM is not
-    fulfilled, no check runs: the debounce counter keeps its value.', 'DTC status (training): FAILED sets bits 0, 1, 2, 3, 5 (`0x2F`); PASSED clears bit 0 (`0x2E`).
-    IG on starts a new operation cycle: bit 6 testNotCompletedThisOperationCycle is set and bit 1 testFailedThisOperationCycle is cleared; the first check that runs
-    in the cycle clears bit 6. A new cycle does not restart the debounce counter.', 'Read DTC: request `0x19 0x02 0xFF`; ECU A answers `0x59 0x02 0xFF` and, if the
-    DTC has a status other than `0x00`, `0xC1 0x01 0x87` plus its status byte.']
+    is one decimal value, one bit per EC (bit 0: EC_SUPPLY_9V_16V, bit 1: EC_IGNITION_ON, see Dem_Cfg.h under the EC logic). A bit value of 1 means the EC unblocks
+    fault entry; 0 means it blocks. While ECG_COM blocks fault entry, no check runs: the debounce counter keeps its value.', 'DTC status (training): FAILED sets bits
+    0, 1, 2, 3, 5 (`0x2F`); PASSED clears bit 0 (`0x2E`). IG on starts a new operation cycle: bit 6 testNotCompletedThisOperationCycle is set and bit 1 testFailedThisOperationCycle
+    is cleared; the first check that runs in the cycle clears bit 6. A new cycle does not restart the debounce counter.', 'Read DTC: request `0x19 0x02 0xFF`; ECU
+    A answers `0x59 0x02 0xFF` and, if the DTC has a status other than `0x00`, `0xC1 0x01 0x87` plus its status byte.']
 variants:
 - id: fm-reason-1
   level: 2
@@ -36,10 +36,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -81,10 +81,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -281,10 +281,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -332,10 +332,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -376,16 +376,18 @@ variants:
       bad: [[100, 1000]]
       fault: timeout
   options:
-    A: 'FAILED at 150 ms; Enable conditions is `3` at 200 ms: the dip lasts 150 ms, shorter than the 200 ms EC_SUPPLY_9V_16V needs, so ECG_COM stays fulfilled.'
-    B: 'FAILED at 280 ms; Enable conditions is `2` at 200 ms: EC_SUPPLY_9V_16V is not fulfilled from 80 to 230 ms and the checks wait.'
-    C: 'Not FAILED before 400 ms; Enable conditions is `2` at 200 ms: EC_SUPPLY_9V_16V is fulfilled again only 500 ms after 230 ms.'
-    D: 'FAILED at 150 ms; Enable conditions is `2` at 200 ms: the EC is not fulfilled from 80 ms, but it freezes the debounce counter only after 200 ms.'
+    A: 'FAILED at 150 ms; Enable conditions is `3` at 200 ms: the dip lasts 150 ms, shorter than the 200 ms EC_SUPPLY_9V_16V needs, so ECG_COM still unblocks fault
+      entry.'
+    B: 'FAILED at 280 ms; Enable conditions is `2` at 200 ms: EC_SUPPLY_9V_16V blocks fault entry from 80 to 230 ms and the checks wait.'
+    C: 'Not FAILED before 400 ms; Enable conditions is `2` at 200 ms: EC_SUPPLY_9V_16V unblocks fault entry again only 500 ms after 230 ms.'
+    D: 'FAILED at 150 ms; Enable conditions is `2` at 200 ms: the EC blocks fault entry from 80 ms, but it freezes the debounce counter only after 200 ms.'
   answer: A
-  reasoning: [Supply below 9.0 V from 80 to 230 ms → 150 ms → shorter than the 200 ms in the EC logic → EC_SUPPLY_9V_16V stays fulfilled (bit 0 stays 1)., IG on →
-      bit 1 is 1 → Enable conditions `3` all the time → ECG_COM fulfilled → every check counts., Last frame at 100 ms → failed checks 110 … 150 → FAILED at 150 ms.]
+  reasoning: [Supply below 9.0 V from 80 to 230 ms → 150 ms → shorter than the 200 ms in the EC logic → EC_SUPPLY_9V_16V keeps unblocking fault entry (bit 0 stays
+      1)., IG on → bit 1 is 1 → Enable conditions `3` all the time → ECG_COM unblocks fault entry → every check counts., Last frame at 100 ms → failed checks 110
+      … 150 → FAILED at 150 ms.]
 - id: fm-reason-5
   level: 4
-  title: EC not fulfilled after FAILED
+  title: EC blocks fault entry after FAILED
   learn_ref: fm/chain/functional-chain#enable-conditions
   spec_ref: AUTOSAR SWS Dem / SWS FiM (training values)
   fault:
@@ -405,10 +407,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -654,12 +656,12 @@ variants:
     D: Reaction chart D
   answer: C
   reasoning: ['Last frame at 100 ms → failed checks 110 … 150 → FAILED at 150 ms → testFailed 1, ACC inhibited.', 'Supply below 9.0 V from 200 ms → 200 ms later (400
-      ms) EC_SUPPLY_9V_16V not fulfilled → Enable conditions `2` → checks stop, the debounce counter stays at +5 (not reset, no healing: chart D).', 'Supply above
-      9.5 V from 450 ms → 500 ms later (950 ms) fulfilled again (not at once: chart B).', '0x1A0 is back since 600 ms, but checks run only from 960 ms → +3 … −5 →
-      PASSED at 1000 ms → ACC permitted (chart A heals at 650 ms, ignoring the EC).']
+      ms) EC_SUPPLY_9V_16V blocks fault entry → Enable conditions `2` → checks stop, the debounce counter stays at +5 (not reset, no healing: chart D).', 'Supply
+      above 9.5 V from 450 ms → 500 ms later (950 ms) EC_SUPPLY_9V_16V unblocks fault entry (not at once: chart B).', '0x1A0 is back since 600 ms, but checks run
+      only from 960 ms → +3 … −5 → PASSED at 1000 ms → ACC permitted (chart A heals at 650 ms, ignoring the EC).']
 - id: fm-reason-6
   level: 4
-  title: Recovery inside the hysteresis band
+  title: Supply back to 9.3 V
   learn_ref: fm/chain/functional-chain#enable-conditions
   spec_ref: AUTOSAR SWS Dem / SWS FiM (training values)
   fault:
@@ -679,10 +681,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -728,11 +730,11 @@ variants:
     C: FAILED at 1200 ms; at 1000 ms ECU A answers `0x59 0x02 0xFF`, no DTC.
     D: FAILED at 1250 ms; at 1000 ms ECU A answers `0x59 0x02 0xFF`, no DTC.
   answer: D
-  reasoning: [Supply below 9.0 V from 0 ms → EC_SUPPLY_9V_16V not fulfilled at 200 ms → Enable conditions `2` → checks stop with the debounce counter at −5., 9.3
-      V from 300 ms → above 9.0 V but inside the hysteresis band (below 9.5 V) → the 500 ms do not start (chart thinking of 9.0 V gives 850 ms)., '12 V from 700 ms
-      → 500 ms in the band → fulfilled again at 1200 ms (not at once: 750 ms).', 0x1A0 missing since 250 ms → first counted check 1210 ms → −3 … +5 → FAILED at 1250
-      ms → at 1000 ms nothing is stored yet., 'Wrong options: 300 ms ignores the EC; 850 ms uses 9.0 V for the way back; 1200 ms counts the failed checks while ECG_COM
-      is not fulfilled and reports them when it is fulfilled again.']
+  reasoning: [Supply below 9.0 V from 0 ms → EC_SUPPLY_9V_16V blocks fault entry at 200 ms → Enable conditions `2` → checks stop with the debounce counter at −5.,
+    9.3 V from 300 ms → above 9.0 V but below 9.5 V → the 500 ms do not start (chart thinking of 9.0 V gives 850 ms)., '12 V from 700 ms → 500 ms in the band → EC_SUPPLY_9V_16V
+      unblocks fault entry at 1200 ms (not at once: 750 ms).', 0x1A0 missing since 250 ms → first counted check 1210 ms → −3 … +5 → FAILED at 1250 ms → at 1000 ms
+      nothing is stored yet., 'Wrong options: 300 ms ignores the EC; 850 ms uses 9.0 V for the way back; 1200 ms counts the failed checks while ECG_COM blocks fault
+      entry and reports them when ECG_COM unblocks it.']
 - id: fm-reason-7
   level: 4
   title: Fault while IG is off
@@ -755,10 +757,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -959,9 +961,9 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: B
-  reasoning: [IG off at 100 ms → EC_IGNITION_ON not fulfilled at once → Enable conditions `1` → no check runs → the debounce counter stays at −5 (chart A counts anyway;
-      chart D counts silently)., 'IG on at 400 ms → EC_IGNITION_ON fulfilled only 300 ms later (700 ms), not at once (chart C).', '0x1A0 still missing → failed checks
-      710 … 750 → FAILED at 750 ms → testFailed 1, ACC inhibited.']
+  reasoning: [IG off at 100 ms → EC_IGNITION_ON blocks fault entry at once → Enable conditions `1` → no check runs → the debounce counter stays at −5 (chart A counts
+      anyway; chart D counts silently)., 'IG on at 400 ms → EC_IGNITION_ON unblocks fault entry only 300 ms later (700 ms), not at once (chart C).', '0x1A0 still
+      missing → failed checks 710 … 750 → FAILED at 750 ms → testFailed 1, ACC inhibited.']
 - id: fm-reason-8
   level: 5
   title: DTC status over an IG cycle
@@ -984,10 +986,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -1004,9 +1006,9 @@ variants:
     D: '`0x2E`, `0x6C`, `0x6C`.'
   answer: A
   reasoning: [FAILED at 100 ms → `0x2F`; PASSED at 250 ms → testFailed cleared → `0x2E` at 280 ms., IG on at 340 ms → new operation cycle → bit 6 set (no test result
-      yet in this cycle) and bit 1 testFailedThisOperationCycle cleared → `0x6C` at 500 ms., 'EC_IGNITION_ON fulfilled at 640 ms → first check at 650 ms passes →
-      test report → bit 6 cleared → `0x2C` at 655 ms (bit 0 is 0: tested and passed).', 'Wrong options: `0x6E` keeps bit 1 in the new cycle; `0x2C` at 500 ms forgets
-      the 300 ms of EC_IGNITION_ON (no check has run yet); `0x6C` at 655 ms waits for PASSED instead of the first test report.']
+      yet in this cycle) and bit 1 testFailedThisOperationCycle cleared → `0x6C` at 500 ms., 'EC_IGNITION_ON unblocks fault entry at 640 ms → first check at 650 ms
+      passes → test report → bit 6 cleared → `0x2C` at 655 ms (bit 0 is 0: tested and passed).', 'Wrong options: `0x6E` keeps bit 1 in the new cycle; `0x2C` at 500
+      ms forgets the 300 ms of EC_IGNITION_ON (no check has run yet); `0x6C` at 655 ms waits for PASSED instead of the first test report.']
 - id: fm-reason-9
   level: 5
   title: IR after an IG cycle with a supply drop
@@ -1029,10 +1031,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -1266,9 +1268,9 @@ variants:
     D: Reaction chart D
   answer: D
   reasoning: ['FAILED at 100 ms → ACC inhibited; PASSED at 250 ms → IR: ACC stays inhibited.', 'IG on at 340 ms → new cycle → bit 6 is 1 (no test result yet) → IR
-      needs a passed test in this cycle, not just IG on (chart C).', Supply below 9.0 V from 400 ms → EC_SUPPLY_9V_16V not fulfilled at 600 ms → ECG_COM not fulfilled
-      even after EC_IGNITION_ON is fulfilled at 640 ms (chart A ignores the supply)., 'Supply at 12 V from 700 ms → fulfilled again at 1200 ms (chart B: at once)
-      → first check 1210 ms passes → bit 6 is 0 and testFailed 0 (tested and passed) → ACC permitted at 1210 ms.']
+      needs a passed test in this cycle, not just IG on (chart C).', Supply below 9.0 V from 400 ms → EC_SUPPLY_9V_16V blocks fault entry at 600 ms → ECG_COM still
+      blocks fault entry after EC_IGNITION_ON unblocks it at 640 ms (chart A ignores the supply)., 'Supply at 12 V from 700 ms → EC_SUPPLY_9V_16V unblocks fault entry
+      at 1200 ms (chart B: at once) → first check 1210 ms passes → bit 6 is 0 and testFailed 0 (tested and passed) → ACC permitted at 1210 ms.']
 - id: fm-reason-10
   level: 4
   title: Find the defect
@@ -1291,10 +1293,10 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
+      def: EC_SUPPLY_9V_16V blocks fault entry when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It unblocks fault entry only after the supply
+        has stayed between 9.5 V and 15.5 V for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
+      def: EC_IGNITION_ON blocks fault entry while the CAN signal IG is off. It unblocks fault entry 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -1361,11 +1363,11 @@ variants:
   options:
     A: 'Nothing: FAILED 50 ms after 0x1A0 stops is what the fault row asks for.'
     B: 'The debounce step is wrong: from −5 to +5 needs 10 failed checks, so FAILED should come at 290 ms.'
-    C: 'ECU A counts failed checks while ECG_COM is not fulfilled (Enable conditions `2` from 220 ms): the debounce counter should stay at −1 from 220 ms and FAILED
+    C: 'ECU A counts failed checks while ECG_COM blocks fault entry (Enable conditions `2` from 220 ms): the debounce counter should stay at −1 from 220 ms and FAILED
       should come at 830 ms.'
-    D: 'EC_SUPPLY_9V_16V goes not fulfilled too late: it should be not fulfilled at 20 ms, when the supply drops below 9.0 V.'
+    D: 'EC_SUPPLY_9V_16V blocks fault entry too late: it should block it at 20 ms, when the supply drops below 9.0 V.'
   answer: C
-  reasoning: ['Supply below 9.0 V from 20 ms → 200 ms later (220 ms) EC_SUPPLY_9V_16V not fulfilled → Enable conditions `2` → the chart shows this correctly (D is
-      wrong: the 200 ms is in the EC logic).', '0x1A0 stops at 190 ms → checks at 200 and 210 ms count → −3, −1.', From 220 ms ECG_COM is not fulfilled → checks must
-      not count → the debounce counter must stay at −1; the chart goes on to +5 at 240 ms → defect., 'Expected: fulfilled again at 800 ms (500 ms above 9.5 V from
-      300 ms) → +1, +3, +5 at 810, 820, 830 ms → FAILED at 830 ms.']
+  reasoning: ['Supply below 9.0 V from 20 ms → 200 ms later (220 ms) EC_SUPPLY_9V_16V blocks fault entry → Enable conditions `2` → the chart shows this correctly
+      (D is wrong: the 200 ms is in the EC logic).', '0x1A0 stops at 190 ms → checks at 200 and 210 ms count → −3, −1.', From 220 ms ECG_COM blocks fault entry →
+      checks must not count → the debounce counter must stay at −1; the chart goes on to +5 at 240 ms → defect., 'Expected: EC_SUPPLY_9V_16V unblocks fault entry
+      at 800 ms (500 ms above 9.5 V from 300 ms) → +1, +3, +5 at 810, 820, 830 ms → FAILED at 830 ms.']

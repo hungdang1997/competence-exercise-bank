@@ -8,8 +8,9 @@ scoring: topic
 title: Predict ECU A's reaction from the fault list
 config: ['ECU A checks 0x1A0 every 10 ms. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 = PASSED after 5 good checks in a row. The debounce counter
     moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions are one decimal value, one bit per condition: bit 0 = EC_SUPPLY_9V_16V, bit 1
-    = EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 clears when the supply voltage _AdcPhy_data_au16._0_ is below 9000 mV). While a needed bit
-    is clear, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
+    = EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 goes to 0 when the supply voltage _AdcPhy_data_au16._0_ is below 9000 mV). Bit = 0 means the
+    EC is active (unfulfilled) and blocks fault logging: ECU A freezes the counter. Bit = 1 means passive (fulfilled): checks are counted. At the start of an ignition
+    cycle the counter starts again from 0.']
 variants:
 - id: fm-topic-chart-1
   level: 2
@@ -379,8 +380,8 @@ variants:
       notes: ['[[Enable condition (AND condition)]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, EC_SUPPLY_9V_16V, 0x1A0 not received at 5 consecutive
             10 ms checks (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC, '-', '-']]
-  task: 'The restbus stops 0x1A0 at 50 ms and does not send it again. The supply drops to about 8500 mV (below 9000 mV) from 75 to 175 ms (isActive 2: bit 0 EC_SUPPLY_9V_16V
-    clear). Which reaction chart shows what ECU A does?'
+  task: 'The restbus stops 0x1A0 at 50 ms and does not send it again. The supply drops to about 8500 mV (below 9000 mV) from 75 to 175 ms (isActive 2: bit 0 = 0,
+    EC_SUPPLY_9V_16V active, fault logging blocked). Which reaction chart shows what ECU A does?'
   charts:
     A:
       type: fmchart
@@ -596,6 +597,6 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: A
-  reasoning: ['isActive 2 = bit 0 clear: from 75 to 175 ms the counter is frozen at −1 (chart B keeps counting and fails at 100 ms).', 'Frozen, not reset: counting
-      goes on from −1 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 220 ms).',
-    '0x1A0 is still missing when the supply is back, so the fault must be detected (chart D never detects it).']
+  reasoning: ['isActive 2 = bit 0 = 0 (EC active): from 75 to 175 ms the counter is frozen at −1 (chart B keeps counting and fails at 100 ms).', 'Frozen, not reset:
+      counting goes on from −1 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at
+      220 ms).', '0x1A0 is still missing when the supply is back, so the fault must be detected (chart D never detects it).']

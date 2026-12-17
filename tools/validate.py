@@ -169,6 +169,9 @@ def check_fm_variant(v: dict, where: str, errors: list):
     fault = v.get("fault") or {}
     if fault.get("type") != "faulttable" or not fault.get("formats"):
         errors.append(f"{where}: an FM variant needs fault: a faulttable visual with formats")
+        ec = v.get("ec") or {}
+        if ec.get("type") != "eclogic" or not ec.get("conditions") or not ec.get("groups"):
+            errors.append(f"{where}: an FM variant needs ec: an eclogic table (conditions and groups)")
     for f in fault.get("formats", []):
         if any(len(r) != len(f.get("head", [])) for r in f.get("rows", [])):
             errors.append(f"{where}: fault format '{f.get('name')}': every row needs one cell per head column")

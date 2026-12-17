@@ -245,6 +245,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
+        noack: [[380, 420]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -285,6 +286,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
+        noack: [[380, 420]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -325,6 +327,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
+        noack: [[380, 420]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -365,6 +368,7 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
+        noack: [[380, 420]]
       - label: Debounce counter
         kind: level
         min: -5

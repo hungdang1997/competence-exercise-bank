@@ -30,7 +30,8 @@ def crc8_p1(payload: list[int], data_id: int) -> int:
 
 
 # ------------------------------------------------------------------ COM practice topics (D36)
-TOPIC_REQUIRED = ["id", "title", "learn_ref", "spec_ref", "task", "log", "options", "answer", "reasoning"]
+TOPIC_REQUIRED = ["id", "title", "learn_ref", "spec_ref", "task", "options", "answer", "reasoning"]
+FM_CHART_KINDS = {"bit", "level", "hex"}
 TOPIC_IDS = {"2B0", "2C0", "2D0", "2D1", "2D2", "2D3", "3C0", "3D0", "7E0", "7E8"}
 RESTBUS_IDS = {"3D0", "7E0"}                 # sent by CANoe (Dir Tx); every other ID is a real ECU (Dir Rx)
 TOPIC_DATA_ID = {"2B0": 0x1B20}              # E2E Profile 1 Data ID in the topic logs
@@ -140,7 +141,8 @@ def check_topic(doc: dict, rel, errors: list, seen_ids: set):
         if v.get("id") in seen_ids:
             errors.append(f"{rel}: duplicate id {v.get('id')}")
         seen_ids.add(v.get("id"))
-        if not (v.get("requirements") or doc.get("requirements")):
+        fm = doc.get("track") == "FM"
+        if not fm and not (v.get("requirements") or doc.get("requirements")):
             errors.append(f"{where}: no requirements (variant or topic level)")
         check_requirements(v.get("requirements"), where, errors)
         if sorted(v.get("options") or {}) != ["A", "B", "C", "D"]:
@@ -154,7 +156,34 @@ def check_topic(doc: dict, rel, errors: list, seen_ids: set):
             errors.append(f"{where}: unknown crc_check algo (known: {sorted(CRC_ALGOS)})")
         if "#" not in str(v.get("learn_ref", "")):
             errors.append(f"{where}: learn_ref must name a Learn page and section (page#section)")
-        check_topic_log(v, where, errors)
+        if fm:
+            check_fm_variant(v, where, errors)
+        else:
+            check_topic_log(v, where, errors)
+
+
+def check_fm_variant(v: dict, where: str, errors: list):
+    """FM practice topic: a fault-list row (faulttable) and one reaction chart (fmchart) per option."""
+    fault = v.get("fault") or {}
+    if fault.get("type") != "faulttable" or not fault.get("formats"):
+        errors.append(f"{where}: an FM variant needs fault: a faulttable visual with formats")
+    for f in fault.get("formats", []):
+        if any(len(r) != len(f.get("head", [])) for r in f.get("rows", [])):
+            errors.append(f"{where}: fault format '{f.get('name')}': every row needs one cell per head column")
+    charts = v.get("charts") or {}
+    if sorted(charts) != ["A", "B", "C", "D"]:
+        errors.append(f"{where}: an FM variant needs charts A to D (one reaction chart per option)")
+    for k, c in charts.items():
+        if c.get("type") != "fmchart" or not c.get("rows"):
+            errors.append(f"{where}: chart {k} must be an fmchart with rows")
+            continue
+        t0, t1 = c.get("t", [0, 0])
+        for r in c["rows"]:
+            if r.get("kind") not in FM_CHART_KINDS:
+                errors.append(f"{where}: chart {k}: row '{r.get('label')}' has unknown kind")
+            ts = [s[0] for s in r.get("steps", [])]
+            if ts != sorted(ts) or any(not t0 <= t <= t1 for t in ts):
+                errors.append(f"{where}: chart {k}: row '{r.get('label')}' steps must rise inside t")
 
 
 def parse_line(line):

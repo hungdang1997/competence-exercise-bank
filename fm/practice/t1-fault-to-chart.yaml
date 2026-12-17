@@ -1,0 +1,534 @@
+# FM practice topic: read one fault-list row (COEM or JOEM), predict ECU A's reaction, pick the reaction chart.
+# Scored per topic like the COM topics (D36). Charts are generated (training values); names are generic.
+id: fm-topic-chart
+track: FM
+skill: fm/topic-chart
+scoring: topic
+title: Predict ECU A's reaction from the fault list
+config: ['ECU A checks 1A0 every 10 ms. Counter-based debouncing: +1 per failed check, −1 per passed check, from −5 to +5. The counter starts at −5.', 'While an enable
+    condition is off, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
+variants:
+- id: fm-topic-chart-1
+  title: Reversible reaction
+  learn_ref: fm/chain/functional-chain#chain
+  spec_ref: AUTOSAR SWS Dem / SWS FiM (training values)
+  fault:
+    type: faulttable
+    formats:
+    - name: COEM format
+      groups: [['', 14], [FID, 2]]
+      head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
+        Debounce, Healing, FID_ACC, FID_LKA]
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, '10', DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+          counter, '5', '5', RE, N/A]]
+      note: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.
+  task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The supply stays at 12 V. Which reaction chart shows what ECU A does?
+  charts:
+    A:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, 0], [60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [210, 4], [220, 3], [230, 2], [240, 1], [250, 0], [260, -1], [270, -2], [280, -3], [290, -4],
+          [300, -5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [100, 2F], [300, 2E]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [100, 0], [300, 1]]
+        hl: true
+    B:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [150, 2F], [300, 2E]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0], [300, 1]]
+        hl: true
+    C:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [150, 2F], [300, 2E]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0]]
+        hl: true
+    D:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [150, 2F], [300, '00']]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0], [300, 1]]
+        hl: true
+  options:
+    A: Reaction chart A
+    B: Reaction chart B
+    C: Reaction chart C
+    D: Reaction chart D
+  answer: B
+  reasoning: ['The counter starts at −5, so 1A0 must be missing for 100 ms: FAILED at 150 ms, not at 100 ms (chart A counts from 0).', '1A0 is back at 200 ms: the
+      counter falls back to −5 at 300 ms, PASSED. testFailed is cleared, the DTC stays stored as passive `2E` (chart D wrongly deletes it).', 'FID_ACC is RE: the
+      ACC function is permitted again at PASSED (chart C keeps it inhibited, as an IR fault would).']
+- id: fm-topic-chart-2
+  title: Irreversible reaction
+  learn_ref: fm/chain/fid#reversible
+  spec_ref: AUTOSAR SWS FiM (training values)
+  fault:
+    type: faulttable
+    formats:
+    - name: COEM format
+      groups: [['', 14], [FID, 2]]
+      head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
+        Debounce, Healing, FID_ACC, FID_LKA]
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, '10', DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+          counter, '5', '5', IR, N/A]]
+      note: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.
+  task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The ignition is switched off at 380 ms and on again at 420 ms. Which reaction chart shows the
+    ACC function correctly?
+  charts:
+    A:
+      type: fmchart
+      t: [0, 520]
+      ticks: [0, 100, 200, 300, 400, 500]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      - t: 380
+        label: ign. off
+      - t: 420
+        label: ign. on
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Ignition
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5], [420, 0], [430, -1], [440, -2], [450, -3], [460, -4], [470, -5]]
+        hl: true
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0], [300, 1]]
+        hl: true
+    B:
+      type: fmchart
+      t: [0, 520]
+      ticks: [0, 100, 200, 300, 400, 500]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      - t: 380
+        label: ign. off
+      - t: 420
+        label: ign. on
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Ignition
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5], [420, 0], [430, -1], [440, -2], [450, -3], [460, -4], [470, -5]]
+        hl: true
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0]]
+        hl: true
+    C:
+      type: fmchart
+      t: [0, 520]
+      ticks: [0, 100, 200, 300, 400, 500]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      - t: 380
+        label: ign. off
+      - t: 420
+        label: ign. on
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Ignition
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5], [420, 0], [430, -1], [440, -2], [450, -3], [460, -4], [470, -5]]
+        hl: true
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [50, 0], [420, 1]]
+        hl: true
+    D:
+      type: fmchart
+      t: [0, 520]
+      ticks: [0, 100, 200, 300, 400, 500]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 200
+        label: 1A0 back
+      - t: 380
+        label: ign. off
+      - t: 420
+        label: ign. on
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1], [200, 0]]
+      - label: Ignition
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
+          [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5], [420, 0], [430, -1], [440, -2], [450, -3], [460, -4], [470, -5]]
+        hl: true
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0], [420, 1]]
+        hl: true
+  options:
+    A: Reaction chart A
+    B: Reaction chart B
+    C: Reaction chart C
+    D: Reaction chart D
+  answer: D
+  reasoning: ['FAILED at 150 ms, after debouncing: the ACC function is inhibited at 150 ms, not at 50 ms when 1A0 stops (chart C).', 'FID_ACC is IR: at PASSED (300
+      ms) the function stays inhibited (chart A shows RE behaviour).', 'The next ignition cycle starts at 420 ms with 1A0 present: the function is permitted again
+      (chart B never permits it).']
+- id: fm-topic-chart-3
+  title: Enable condition
+  learn_ref: fm/chain/functional-chain#enable-conditions
+  spec_ref: AUTOSAR SWS Dem (training values)
+  fault:
+    type: faulttable
+    formats:
+    - name: JOEM format
+      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
+        ACC, CC, LKA]
+      rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10ms', QM, '`C101`', '`87`', DTC_ECU_B_LOST_COMM, Supply voltage is 9 V to 16 V., 1A0 not received for 100 ms
+            continuously (debounce counter reaches +5)., 1A0 received for 100 ms continuously (debounce counter reaches −5)., FID_ACC, '-', '-']]
+  task: The restbus stops 1A0 at 50 ms and does not send it again. The supply is below 9 V from 100 to 200 ms. Which reaction chart shows what ECU A does?
+  charts:
+    A:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 100
+        label: < 9 V
+      - t: 200
+        label: 9 V back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1]]
+      - label: Enable condition|supply 9–16 V
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [100, 0], [200, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [210, 1], [220, 2], [230, 3], [240, 4], [250, 5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [250, 2F]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [250, 0]]
+        hl: true
+    B:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 100
+        label: < 9 V
+      - t: 200
+        label: 9 V back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1]]
+      - label: Enable condition|supply 9–16 V
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [100, 0], [200, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [150, 2F]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [150, 0]]
+        hl: true
+    C:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 100
+        label: < 9 V
+      - t: 200
+        label: 9 V back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1]]
+      - label: Enable condition|supply 9–16 V
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [100, 0], [200, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [200, -5], [210, -4], [220, -3], [230, -2], [240, -1], [250, 0], [260, 1], [270, 2], [
+            280, 3], [290, 4], [300, 5]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00'], [300, 2F]]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [300, 0]]
+        hl: true
+    D:
+      type: fmchart
+      t: [0, 340]
+      ticks: [0, 100, 200, 300]
+      events:
+      - t: 50
+        label: 1A0 stops
+      - t: 100
+        label: < 9 V
+      - t: 200
+        label: 9 V back
+      rows:
+      - label: Error condition|1A0 missing
+        kind: bit
+        names: ['no', 'yes']
+        steps: [[0, 0], [50, 1]]
+      - label: Enable condition|supply 9–16 V
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [100, 0], [200, 1]]
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: '+5'
+        - v: -5
+          label: −5
+        steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0]]
+        hl: true
+      - label: DTC status
+        kind: hex
+        steps: [[0, '00']]
+      - label: FID ACC function
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1]]
+        hl: true
+  options:
+    A: Reaction chart A
+    B: Reaction chart B
+    C: Reaction chart C
+    D: Reaction chart D
+  answer: A
+  reasoning: ['The enable condition is off from 100 to 200 ms: the counter is frozen at 0 (chart B keeps counting).', 'Frozen, not reset: counting goes on from 0
+      at 200 ms and reaches +5 at 250 ms, FAILED, DTC `2F`, ACC inhibited (chart C restarts from −5).', '1A0 is still missing when the supply is back, so the fault
+      must be detected (chart D never detects it).']

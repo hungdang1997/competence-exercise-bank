@@ -34,10 +34,9 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
-        the same 500 ms in the band.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
+      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -216,10 +215,9 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
-        the same 500 ms in the band.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
+      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]
@@ -227,23 +225,23 @@ variants:
       needs: [EC_IGNITION_ON]
     - name: ECG_INTERNAL
       needs: [EC_SUPPLY_9V_16V]
-  task: The restbus stops 0x1A0 at 50 ms and sends it again at 200 ms. The ignition is switched off at 380 ms and on again at 420 ms. Which reaction chart shows the
-    ACC function correctly?
+  task: The restbus stops 0x1A0 at 50 ms and sends it again at 200 ms. The CAN signal IG goes off at 380 ms and on again at 420 ms; the supply stays normal. Which
+    reaction chart shows the ACC function correctly?
   charts:
     A:
       type: fmchart
-      t: [0, 1000]
-      ticks: [0, 200, 400, 600, 800, 1000]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
       - t: 200
         label: 0x1A0 back
       - t: 380
-        label: ign. off
+        label: IG off
       - t: 420
-        label: ign. on
-      - t: 920
+        label: IG on
+      - t: 720
         label: EC passive
       rows:
       - label: 0x1A0|error condition
@@ -251,12 +249,11 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-        noack: [[380, 420]]
       - label: Enable conditions
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [420, 2], [920, 3]]
+        steps: [[0, 3], [380, 1], [720, 3]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -273,24 +270,24 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [250, 1]]
         hl: true
-      - label: Ignition|KL15
+      - label: IG|CAN signal
         kind: bit
         names: ['off', 'on']
         steps: [[0, 1], [380, 0], [420, 1]]
     B:
       type: fmchart
-      t: [0, 1000]
-      ticks: [0, 200, 400, 600, 800, 1000]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
       - t: 200
         label: 0x1A0 back
       - t: 380
-        label: ign. off
+        label: IG off
       - t: 420
-        label: ign. on
-      - t: 920
+        label: IG on
+      - t: 720
         label: EC passive
       rows:
       - label: 0x1A0|error condition
@@ -298,12 +295,11 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-        noack: [[380, 420]]
       - label: Enable conditions
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [420, 2], [920, 3]]
+        steps: [[0, 3], [380, 1], [720, 3]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -320,24 +316,24 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0]]
         hl: true
-      - label: Ignition|KL15
+      - label: IG|CAN signal
         kind: bit
         names: ['off', 'on']
         steps: [[0, 1], [380, 0], [420, 1]]
     C:
       type: fmchart
-      t: [0, 1000]
-      ticks: [0, 200, 400, 600, 800, 1000]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
       - t: 200
         label: 0x1A0 back
       - t: 380
-        label: ign. off
+        label: IG off
       - t: 420
-        label: ign. on
-      - t: 920
+        label: IG on
+      - t: 720
         label: EC passive
       rows:
       - label: 0x1A0|error condition
@@ -345,12 +341,11 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-        noack: [[380, 420]]
       - label: Enable conditions
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [420, 2], [920, 3]]
+        steps: [[0, 3], [380, 1], [720, 3]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -367,24 +362,24 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [420, 1]]
         hl: true
-      - label: Ignition|KL15
+      - label: IG|CAN signal
         kind: bit
         names: ['off', 'on']
         steps: [[0, 1], [380, 0], [420, 1]]
     D:
       type: fmchart
-      t: [0, 1000]
-      ticks: [0, 200, 400, 600, 800, 1000]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
       - t: 200
         label: 0x1A0 back
       - t: 380
-        label: ign. off
+        label: IG off
       - t: 420
-        label: ign. on
-      - t: 920
+        label: IG on
+      - t: 720
         label: EC passive
       rows:
       - label: 0x1A0|error condition
@@ -392,12 +387,11 @@ variants:
         period: 10
         bad: [[50, 200]]
         fault: timeout
-        noack: [[380, 420]]
       - label: Enable conditions
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [420, 2], [920, 3]]
+        steps: [[0, 3], [380, 1], [720, 3]]
       - label: Debounce counter
         kind: level
         min: -5
@@ -412,9 +406,9 @@ variants:
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
-        steps: [[0, 1], [100, 0], [930, 1]]
+        steps: [[0, 1], [100, 0], [730, 1]]
         hl: true
-      - label: Ignition|KL15
+      - label: IG|CAN signal
         kind: bit
         names: ['off', 'on']
         steps: [[0, 1], [380, 0], [420, 1]]
@@ -424,9 +418,9 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: D
-  reasoning: ['FID_ACC is IR: at PASSED (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'Ignition on (420 ms) starts a new cycle, but the function
-      is not permitted yet (chart C): ECU A first needs a test report, and EC_SUPPLY_9V_16V is not fulfilled for 500 ms after power-up.', 'At 920 ms the EC is passive,
-      the first check at 930 ms passes: status bit 6 goes to 0 with testFailed still 0, the function is permitted again (chart B never permits it).']
+  reasoning: ['FID_ACC is IR: at PASSED (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'IG on (420 ms) starts a new cycle, but the function
+      is not permitted yet (chart C): ECU A first needs a test report, and EC_IGNITION_ON is fulfilled only 300 ms after IG on.', 'At 720 ms the EC is passive, the
+      first check at 730 ms passes: status bit 6 goes to 0 with testFailed still 0, the function is permitted again (chart B never permits it).']
 - id: fm-topic-chart-3
   level: 3
   title: Enable condition
@@ -449,10 +443,9 @@ variants:
     conditions:
     - name: EC_SUPPLY_9V_16V
       def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been below 9.0 V or above 16.0 V for 200 ms. It is fulfilled again only after the supply
-        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms. After power-up it starts not fulfilled and needs
-        the same 500 ms in the band.
+        has stayed between 9.5 V and 15.5 V (0.5 V hysteresis) for 500 ms; leaving that band restarts the 500 ms.
     - name: EC_IGNITION_ON
-      def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
+      def: EC_IGNITION_ON is not fulfilled while the CAN signal IG is off. It is fulfilled again 300 ms after IG turns on.
     groups:
     - name: ECG_COM
       needs: [EC_SUPPLY_9V_16V, EC_IGNITION_ON]

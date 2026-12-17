@@ -56,9 +56,9 @@ variants:
         steps: [[0, -5], [60, -4], [70, -3], [80, -2], [90, -1], [100, 0], [110, 1], [120, 2], [130, 3], [140, 4], [150, 5], [210, 4], [220, 3], [230, 2], [240, 1],
           [250, 0], [260, -1], [270, -2], [280, -3], [290, -4], [300, -5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [150, '0x2F'], [300, '0x2E']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [150, 1], [300, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -90,9 +90,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [100, 1], [250, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -124,9 +124,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [100, 1], [250, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -158,9 +158,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x00']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [100, 1], [250, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -425,9 +425,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [180, 1], [190, 3], [200, 5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [200, '0x2F']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [200, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -477,9 +477,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [100, '0x2F']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [100, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -529,9 +529,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [175, -5], [180, -3], [190, -1], [200, 1], [210, 3], [220, 5]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00'], [220, '0x2F']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0], [220, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -581,9 +581,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1]]
         hl: true
-      - label: Event state
-        kind: hex
-        steps: [[0, '0x00']]
+      - label: confirmedDTC|state bit 3
+        kind: bit
+        steps: [[0, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]

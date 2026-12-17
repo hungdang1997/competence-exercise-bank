@@ -26,7 +26,8 @@ variants:
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
           checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
   ec:
@@ -207,7 +208,8 @@ variants:
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
           checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (IR), '-', '-']]
   ec:
@@ -420,7 +422,8 @@ variants:
   answer: D
   reasoning: ['FID_ACC is IR: at PASSED (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'IG on (420 ms) starts a new cycle, but the function
       is not permitted yet (chart C): ECU A first needs a test report, and EC_IGNITION_ON is fulfilled only 300 ms after IG on.', 'At 720 ms the EC is passive, the
-      first check at 730 ms passes: status bit 6 goes to 0 with testFailed still 0, the function is permitted again (chart B never permits it).']
+      first check at 730 ms passes: status bit 6 is 0 and testFailed is 0 (this cycle has a test result, and it passed), the function is permitted again (chart B
+      never permits it).']
 - id: fm-topic-chart-3
   level: 3
   title: Enable condition
@@ -435,7 +438,8 @@ variants:
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
           checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0); - = not affected.']
+          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
   ec:

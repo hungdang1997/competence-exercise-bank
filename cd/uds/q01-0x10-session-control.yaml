@@ -5,6 +5,7 @@ title: 0x10 DiagnosticSessionControl
 config:
   - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, S3 = 5 s."
   - "Service 0x2E is supported in extendedDiagnosticSession only. DID F190 needs security unlock."
+  - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
     id: cd-uds-0x10-L1
@@ -51,87 +52,132 @@ levels:
 
   - level: 3
     id: cd-uds-0x10-L3
-    tags: [nrc, message-length]
-    learn_ref: cd/uds/0x10#nrc
-    spec_ref: ISO 14229-1 §9.2.4, Table 30
+    tags: [s3, functional-addressing, second-ecu]
+    learn_ref: cd/uds/0x10#keep-alive
+    spec_ref: ISO 14229-1 §9.2.1; ISO 14229-2, session layer timing (S3Server)
     trace:
-      - 1.206 7E0 03 10 03 00
-      - 1.218 7E8 03 7F 10 13
-    question: The tester wants extendedDiagnosticSession but is rejected. Why?
+      - 10.000 7DF 02 10 03
+      - 10.008 7E8 06 50 03 00 32 01 F4
+      - 10.011 7E9 06 50 03 00 32 01 F4
+      - 11.500 7E0 03 22 F1 86
+      - 11.509 7E8 04 62 F1 86 03
+      - 13.200 7E0 03 22 01 00
+      - 13.209 7E8 05 62 01 00 00 01
+      - 14.900 7E0 03 22 F1 86
+      - 14.909 7E8 04 62 F1 86 03
+      - 15.600 7E1 03 22 F1 86
+      - 15.609 7E9 04 62 F1 86 01
+      - 16.300 7E0 03 22 F1 86
+      - 16.309 7E8 04 62 F1 86 03
+    question: >
+      The tester sends `10 03` on 7DF, then reads only ECU A for a while. At 15.600 the tester reads
+      DID F186 from ECU B and observes `01`, while ECU A still reports `03` at 16.309. Which explanation
+      is correct?
     options:
-      A: "Session 0x03 is not supported by the ECU"
-      B: "The request has one extra byte (PCI = 03), so the ECU answers NRC 0x13"
-      C: "Vehicle conditions are not met"
-      D: "Security must be unlocked before entering extendedDiagnosticSession"
-    answer: B
+      A: "ECU B left extendedDiagnosticSession right after its 50 03, because a functional 10 03 opens the session for one request only"
+      B: "ECU B should still be in extendedDiagnosticSession: every request on 7E0 also restarts the S3 timer of ECU B, so ECU B is faulty"
+      C: "ECU B received no request after 10 03, so its S3 timer ran out about 5 s after its 50 03 (near 15.011) and ECU B fell back to defaultSession; ECU A got a request every 1.7 s or less"
+      D: "ECU B ran into P2* (5000 ms) after its 50 03, and a P2* timeout ends the session"
+    answer: C
     reasoning: >
-      PCI 0x03 = 3 data bytes: 10 03 00. A 0x10 request has exactly 2 bytes, so the ECU answers
-      NRC 0x13 incorrectMessageLengthOrInvalidFormat. An unsupported session would give 0x12,
-      unmet conditions 0x22.
+      Rows 1 to 3: the tester sends 10 03 on 7DF. ECU A (7E8) and ECU B (7E9) both answer 50 03, so both
+      ECUs are in extendedDiagnosticSession and each one starts its own S3 timer (5 s).
+      Rows 4 to 9: the tester sends requests on 7E0 only, at 11.500, 13.200 and 14.900. Only ECU A
+      receives a request on its own ID, so only ECU A restarts its S3 timer; gaps of 1.5 to 1.7 s stay well under 5 s.
+      ECU B receives nothing addressed to it: its last activity is its 50 03 at 10.011. S3 expires near
+      15.011, and ECU B silently returns to defaultSession (no frame on the bus). At 15.600 ECU B answers
+      F186 = 01. ECU A, last request at 14.900, is still in extended at 16.300.
+      The S3 timer is kept per ECU; traffic to another ECU does not restart it. P2* only limits how long
+      an ECU may take to answer after NRC 0x78; it has nothing to do with the session.
 
   - level: 4
     id: cd-uds-0x10-L4
-    tags: [session-transition, security]
-    learn_ref: cd/uds/0x10#transitions
-    spec_ref: ISO 14229-1 §9.2.1, Figure 7
+    tags: [s3, security, nrc-priority, multi-frame]
+    learn_ref: cd/uds/0x10#keep-alive
+    spec_ref: ISO 14229-1 §9.2.1, Figure 7; §7.5 general server response behaviour (Figure 5); ISO 14229-2, S3Server
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.618 7E0 02 27 01
-      - 1.628 7E8 06 67 01 5A 3C 91 0E
-      - 1.679 7E0 06 27 02 A5 C3 6E F1
-      - 1.688 7E8 02 67 02
-      - 2.790 7E0 02 10 03
-      - 2.801 7E8 06 50 03 00 32 01 F4
-      - 3.402 7E0 10 14 2E F1 90 57 30 4C
-      - 3.406 7E8 30 00 00
-      - 3.407 7E0 21 5A 5A 5A 31 4A 4B 31
-      - 3.408 7E0 22 32 33 34 35 36 37 38
-      - 3.420 7E8 ?? ?? ?? ??
-    question: What does the ECU answer on the last line?
+      - 20.000 7E0 02 10 03
+      - 20.011 7E8 06 50 03 00 32 01 F4
+      - 20.300 7E0 02 27 01
+      - 20.310 7E8 06 67 01 3A 9C 51 E7
+      - 20.420 7E0 06 27 02 C5 63 AE 18
+      - 20.429 7E8 02 67 02
+      - 21.000 7E0 10 14 2E F1 90 57 30 4C
+      - 21.004 7E8 30 00 00
+      - 21.005 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 21.006 7E0 22 32 33 34 35 36 37 38
+      - 21.018 7E8 03 6E F1 90
+      - 23.000 7E0 02 3E 80
+      - 25.000 7E0 02 3E 80
+      - 30.400 7E0 10 13 2E F1 90 57 30 4C
+      - 30.404 7E8 30 00 00
+      - 30.405 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 30.406 7E0 22 32 33 34 35 36 37
+      - 30.418 7E8 ?? ?? ?? ??
+    question: >
+      The VIN (DID F190) has 17 bytes. The tester's second write at 30.400 carries only 16 VIN bytes.
+      What does ECU A answer on the last line?
     options:
-      A: "`03 6E F1 90`: write accepted"
-      B: "`03 7F 2E 33`: securityAccessDenied"
-      C: "`03 7F 2E 7F`: serviceNotSupportedInActiveSession"
-      D: "`03 7F 2E 13`: incorrect length"
-    answer: B
+      A: "`03 6E F1 90`: write accepted, security is still unlocked"
+      B: "`03 7F 2E 13`: incorrectMessageLengthOrInvalidFormat, the VIN is one byte short"
+      C: "`03 7F 2E 33`: securityAccessDenied, security is locked again"
+      D: "`03 7F 2E 7F`: serviceNotSupportedInActiveSession"
+    answer: D
     reasoning: >
-      Requesting extendedDiagnosticSession again while already in it re-initialises the session
-      and relocks security (Figure 7, transition 3). The session is still extended, so not 0x7F.
-      Security is locked again, so the write to F190 gets 0x33.
+      Rows 1 to 6: the tester sends 10 03 and observes 50 03, then unlocks level 01 with seed and key
+      (67 02). ECU A is in extended, unlocked.
+      Rows 7 to 11: a 20-byte write (2E F1 90 + 17 VIN bytes) in a First Frame, Flow Control and two
+      Consecutive Frames. ECU A answers 6E F1 90: accepted.
+      Rows 12 and 13: 3E 80 at 23.000 and 25.000. Suppressed, so no answer is expected; each one restarts S3.
+      Then the tester sends nothing until 30.400: 5.4 s after 25.000. S3 (5 s) expired near 30.000.
+      ECU A returned to defaultSession and locked security again, with no frame on the bus.
+      Row 14 on: the transport layer still works in default, so ECU A sends Flow Control and receives
+      19 bytes (FF length 0x013). Three checks would now fail: 2E is not supported in default (7F),
+      security is locked (33), and the length is wrong (13). The session check is one of the general
+      checks that run before any service-specific check, so 7F wins: 03 7F 2E 7F.
 
   - level: 5
     id: cd-uds-0x10-L5
-    tags: [s3, nrc-priority, tester-present]
-    learn_ref: cd/uds/0x10#transitions
-    spec_ref: ISO 14229-1 §9.2.1 Table 23; §7.5 Figure 5
+    tags: [s3, tester-present, second-ecu, nrc78, suppress-bit]
+    learn_ref: cd/uds/0x10#keep-alive
+    spec_ref: ISO 14229-1 §9.2.1; §9.6 TesterPresent; Annex A.1 (NRC 0x78); ISO 14229-2, S3Server
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.519 7E0 02 27 01
-      - 1.529 7E8 06 67 01 5A 3C 91 0E
-      - 1.580 7E0 06 27 02 A5 C3 6E F1
-      - 1.589 7E8 02 67 02
-      - 3.590 7E0 02 3E 80
-      - 5.091 7E0 03 22 F1 90
-      - 5.100 7E8 10 14 62 F1 90 57 30 4C
-      - 5.102 7E0 30 00 00
-      - 5.105 7E8 21 5A 5A 5A 31 4A 4B 31
-      - 5.108 7E8 22 32 33 34 35 36 37 38
-      - 7.110 7E0 02 3E 80
-      - 12.712 7E0 10 14 2E F1 90 57 30 4C
-      - 12.716 7E8 30 00 00
-      - 12.717 7E0 21 5A 5A 5A 31 4A 4B 31
-      - 12.718 7E0 22 32 33 34 35 36 37 38
-      - 12.730 7E8 03 7F 2E 7F
-    question: Why is the write to DID F190 rejected with NRC 0x7F?
+      - 50.000 7DF 02 10 03
+      - 50.008 7E8 06 50 03 00 32 01 F4
+      - 50.011 7E9 06 50 03 00 32 01 F4
+      - 50.600 7E0 05 2E 01 00 00 01
+      - 50.640 7E8 03 7F 2E 78
+      - 50.910 7E8 03 6E 01 00
+      - 51.200 7E1 05 2E 01 00 00 01
+      - 51.210 7E9 03 6E 01 00
+      - 52.200 7E1 02 3E 80
+      - 54.200 7E1 02 3E 80
+      - 56.200 7E1 02 3E 80
+      - 57.000 7E0 05 2E 01 00 00 02
+      - 57.009 7E8 03 7F 2E 7F
+      - 57.400 7E1 05 2E 01 00 00 02
+      - 57.409 7E9 03 6E 01 00
+      - 58.000 7E0 03 22 F1 86
+      - 58.009 7E8 04 62 F1 86 01
+    question: >
+      The test script puts ECU A and ECU B in extendedDiagnosticSession, writes DID 0100 in both
+      ECUs, keeps both sessions alive, then writes DID 0100 again. ECU A rejects the second write with
+      `7F 2E 7F`, ECU B accepts it. What is the wrong tester step?
     options:
-      A: "Security is locked; the ECU should have answered 0x33"
-      B: "No request for more than 5 s, S3 expired, the ECU fell back to defaultSession where 0x2E is not supported"
-      C: "The 2E message failed in CAN-TP because of a wrong Flow Control"
-      D: "3E 80 got no reply, so the session was cancelled"
+      A: "ECU A answered the first write with NRC 0x78, so the tester should have sent that write again; ECU A rejects the second write because the first one is still open"
+      B: "The tester sends TesterPresent physically on 7E1, so only ECU B restarts its S3 timer; ECU A receives nothing from 50.910 to 57.000 and falls back to defaultSession near 55.910"
+      C: "The tester uses 3E 80 instead of 3E 00; without the 7E 00 answers the sessions are not kept, and ECU B accepts the second write only by chance"
+      D: "The tester skipped seed and key on ECU A; DID 0100 needs security, so ECU A rejects the second write"
     answer: B
     reasoning: >
-      Gap 7.110 -> 12.712 = 5.6 s, longer than S3 (5 s). The ECU silently returns to defaultSession
-      and relocks security. Not 0x33 because the "service supported in active session" check (0x7F)
-      comes before the security check (0x33). No reply to 3E 80 is expected (suppress bit).
+      Rows 1 to 3: the tester sends 10 03 on 7DF; both ECUs answer 50 03 and are in extended.
+      Rows 4 to 6: the first write to ECU A takes longer than P2. ECU A sends 7F 2E 78 after 40 ms
+      (inside P2 = 50 ms), then 6E 01 00 after 310 ms (inside P2* = 5000 ms). The write is complete;
+      the 78 is correct behaviour, not the problem. ECU A's S3 timer restarts after the final response, at 50.910.
+      Rows 7 to 11: the tester writes ECU B, then sends 3E 80 every 2 s, but on 7E1. Only ECU B receives them.
+      No answers to 3E 80 are expected (suppress bit), and ECU B proves its session is alive by accepting
+      the second write.
+      ECU A gets no request between 50.910 and 57.000 (6.09 s). Its S3 expires near 55.910 and ECU A
+      returns to defaultSession. 2E is not supported in default: 7F 2E 7F. Row 17 confirms F186 = 01.
+      DID 0100 needs no security; a missing unlock would give 33, not 7F, and ECU B would fail too.
+      The fix: send 3E 80 on 7DF, or to each ECU on its own request ID.

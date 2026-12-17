@@ -5,6 +5,7 @@ title: 0x3E TesterPresent
 config:
   - "Tester 0x7E0, ECU 0x7E8, functional 0x7DF, padding 0xCC, S3 = 5 s."
   - "DID 0100 (2 bytes) is writable in extendedDiagnosticSession; 0x2E is not supported in defaultSession."
+  - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
     id: cd-uds-0x3e-L1
@@ -47,66 +48,120 @@ levels:
 
   - level: 3
     id: cd-uds-0x3e-L3
-    tags: [nrc, sub-function]
-    learn_ref: cd/uds/0x3E#format
-    spec_ref: ISO 14229-1 §9.6.2, §9.6.4
+    tags: [s3, functional-addressing, second-ecu]
+    learn_ref: cd/uds/0x3E#keep-alive
+    spec_ref: ISO 14229-1 §9.6 (TesterPresent); ISO 14229-2 (S3server)
     trace:
-      - 1.206 7E0 02 3E 01
-      - 1.215 7E8 03 7F 3E 12
-    question: Why is `3E 01` rejected?
+      - 1.000 7DF 02 10 03
+      - 1.009 7E8 06 50 03 00 32 01 F4
+      - 1.011 7E9 06 50 03 00 32 01 F4
+      - 3.000 7DF 02 3E 80
+      - 5.000 7E0 02 3E 00
+      - 5.009 7E8 02 7E 00
+      - 7.000 7E0 02 3E 00
+      - 7.009 7E8 02 7E 00
+      - 9.000 7E0 02 3E 00
+      - 9.009 7E8 02 7E 00
+      - 10.500 7E1 03 22 F1 86
+      - 10.509 7E9 04 62 F1 86 ??
+    question: >
+      After 3.000 the tester script sends TesterPresent every 2 s, but on 7E0. Which session does ECU B
+      report at 10.509, and why?
     options:
-      A: "TesterPresent needs extendedDiagnosticSession"
-      B: "Only sub-function 0x00 exists; 0x01 is not supported"
-      C: "The request is too short"
-      D: "The ECU is busy"
-    answer: B
+      A: "`01` default: the last request ECU B received was `3E 80` at 3.000, so its S3 ran out at about 8.0 s"
+      B: "`03` extended: a TesterPresent every 2 s keeps every ECU on the bus in its session"
+      C: "`01` default: S3 counts from the `10 03` at 1.000 and a suppressed `3E 80` does not restart it, so ECU B dropped at about 6.0 s"
+      D: "`03` extended: ECU B sees the `3E 00` frames on the bus and restarts its S3 on each of them"
+    answer: A
     reasoning: >
-      TesterPresent defines only zeroSubFunction (0x00, or 0x80 with suppress bit). Any other value gives
-      NRC 0x12 subFunctionNotSupported.
+      1.000: `10 03` on 7DF, both ECUs answer `50 03`. 3.000: `3E 80` on 7DF reaches both ECUs and restarts
+      S3 in both; the suppress bit only hides the response. From 5.000 the tester sends `3E 00` on 7E0:
+      only ECU A is addressed (it answers `7E 00` each time). ECU B receives 7E0 frames on the bus but
+      ignores them, because 7E0 is not its request ID. ECU B's last request is therefore at 3.000, and
+      3.000 + 5 s = 8.0 s: ECU B falls back to defaultSession without sending anything. At 10.500 the read
+      of F186 shows it: ECU B answers `62 F1 86 01`. Fix: send TesterPresent on 7DF (`3E 80`) to keep both
+      ECUs alive.
 
   - level: 4
     id: cd-uds-0x3e-L4
-    tags: [functional-addressing, nrc-suppression]
-    learn_ref: cd/uds/0x3E#functional
-    spec_ref: ISO 14229-1 §7.5.3, Table 5
+    tags: [nrc-priority, suppress-bit, s3, security]
+    learn_ref: cd/uds/0x3E#format
+    spec_ref: ISO 14229-1 §7.5 (general server response behaviour, Figures 5 and 6); ISO 14229-1 §9.6.4; ISO 14229-2 (S3server)
     trace:
-      - 1.206 7DF 02 3E 01
-    question: What does ECU 0x7E8 answer to this functional request?
+      - 1.000 7E0 02 10 03
+      - 1.011 7E8 06 50 03 00 32 01 F4
+      - 1.300 7E0 02 27 01
+      - 1.309 7E8 06 67 01 5A 3C 91 0E
+      - 1.360 7E0 06 27 02 A5 C3 6E F1
+      - 1.369 7E8 02 67 02
+      - 3.360 7DF 02 3E 80
+      - 5.360 7DF 02 3E 80
+      - 5.700 7E0 05 2E 01 00 AA BB
+      - 5.712 7E8 03 6E 01 00
+      - 11.200 7E0 03 3E 81 00
+      - 11.209 7E8 ?? ?? ?? ??
+    question: What are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`03 7F 3E 12`"
-      B: "`02 7E 01`"
-      C: "Nothing"
-      D: "`03 7F 3E 13`"
+      A: "`03 7F 3E 13`"
+      B: "`03 7F 3E 7F`"
+      C: "`03 7F 3E 12`"
+      D: "`03 7F 3E 7E`"
     answer: C
     reasoning: >
-      Physically the answer would be 7F 3E 12. On a functional request NRC 0x12 (also 0x11, 0x31, 0x7E,
-      0x7F) is suppressed, so the bus stays silent.
+      Follow ECU A. 1.011 extended, 1.369 unlocked, 3.360 and 5.360 `3E 80` restart S3, 5.712 the write of
+      DID 0100 succeeds. The next request comes at 11.200, 5.5 s after 5.700: S3 ran out at about 10.7 s,
+      so ECU A is in defaultSession and locked. That does not matter for TesterPresent: 0x3E is supported in
+      every session, so there is no 0x7F, and its only sub-function 0x00 is supported in every session, so
+      0x7E cannot appear. Now the request `3E 81 00`: sub-function 0x01 (0x81 = 0x01 + suppress bit) does not
+      exist, and the request has one byte too many. The minimum length (SID + sub-function) is present, so
+      the sub-function check comes next and fails first: NRC 0x12. The total length check (0x13) would come
+      after it. The suppress bit hides only positive responses, and the request is physical, so ECU A sends
+      `03 7F 3E 12`.
 
   - level: 5
     id: cd-uds-0x3e-L5
-    tags: [s3, timing-margin]
-    learn_ref: cd/uds/0x3E#behaviour
-    spec_ref: ISO 14229-1 §9.2.1 Table 23; ISO 14229-2 (S3)
+    tags: [ecu-reset, s3, two-ecus, nrc78]
+    learn_ref: cd/uds/0x3E#keep-alive
+    spec_ref: ISO 14229-1 §9.6 (TesterPresent); ISO 14229-1 §9.3 (ECUReset); ISO 14229-1 §7.5 (general server response behaviour, Figure 5)
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.519 7E0 02 27 01
-      - 1.529 7E8 06 67 01 5A 3C 91 0E
-      - 1.580 7E0 06 27 02 A5 C3 6E F1
-      - 1.589 7E8 02 67 02
-      - 6.090 7DF 02 3E 80
-      - 10.592 7DF 02 3E 80
-      - 15.903 7DF 02 3E 80
-      - 16.205 7E0 05 2E 01 00 AA BB
-      - 16.216 7E8 03 7F 2E 7F
-    question: The tester script sends TesterPresent every 4.5 s, yet the write fails. What is the root cause and the fix?
+      - 1.000 7DF 02 10 03
+      - 1.009 7E8 06 50 03 00 32 01 F4
+      - 1.012 7E9 06 50 03 00 32 01 F4
+      - 1.300 7E0 02 27 01
+      - 1.309 7E8 06 67 01 5A 3C 91 0E
+      - 1.360 7E0 06 27 02 A5 C3 6E F1
+      - 1.369 7E8 02 67 02
+      - 1.600 7E0 05 2E 01 00 AA BB
+      - 1.612 7E8 03 7F 2E 78
+      - 1.850 7E8 03 6E 01 00
+      - 2.000 7E0 02 11 01
+      - 2.010 7E8 02 51 01
+      - 3.600 7DF 02 3E 80
+      - 5.600 7DF 02 3E 80
+      - 6.000 7E1 03 22 12 34
+      - 6.009 7E9 05 62 12 34 0A 1F
+      - 7.600 7DF 02 3E 80
+      - 8.000 7E0 10 14 2E F1 90 57 30 4C
+      - 8.004 7E8 30 00 00
+      - 8.005 7E0 21 5A 5A 5A 31 4A 4B 31
+      - 8.006 7E0 22 32 33 34 35 36 37 38
+      - 8.017 7E8 03 7F 2E 7F
+    question: >
+      The script keeps both ECUs alive with `3E 80` on 7DF every 2 s, yet the VIN write to ECU A at 8.000
+      gets `7F 2E 7F`. Which tester step is wrong?
     options:
-      A: "One gap was 5.3 s, longer than S3, so the ECU fell back to defaultSession; send TesterPresent more often (e.g. every 2 s)"
-      B: "3E 80 has the suppress bit, so it does not restart S3; use 3E 00"
-      C: "Functional TesterPresent cannot keep a physical session; send it on 0x7E0"
-      D: "DID 0100 is not writable"
+      A: "After `11 01` the script goes on with TesterPresent only; ECU A restarted in default and locked, so the script must send `10 03` and unlock again"
+      B: "The script sends TesterPresent too rarely; one gap is longer than S3"
+      C: "The script uses `3E 80`; with the suppress bit set, ECU A does not restart S3, so it must use `3E 00`"
+      D: "The script sends the next request too soon after the NRC 0x78; ECU A was still busy and dropped its session"
     answer: A
     reasoning: >
-      Gaps: 4.50 s, 4.50 s, then 5.31 s (tester PC jitter). 5.31 s > S3, so the ECU returned to
-      defaultSession, where 0x2E is not supported: 0x7F. 3E 80 does restart S3. A 4.5 s period leaves
-      no margin; use about half of S3.
+      Walk the log. 1.000: both ECUs go to extended. 1.369: ECU A is unlocked. 1.612 / 1.850: the 0100 write
+      answers `78` first (12 ms, within P2), then `6E 01 00` (within P2*): normal, and the 0x11 request
+      comes only after the final answer. 2.000: the script sends `11 01`, ECU A answers `51 01` and then
+      restarts. An ECU always starts in defaultSession with security locked. The `3E 80` frames at 3.600,
+      5.600 and 7.600 are 2.0 s apart, well inside S3, and the suppress bit does not stop the S3 restart;
+      ECU B stays in extended. But TesterPresent only keeps the session the ECU is in; it cannot bring ECU A
+      back to extended. At 8.000 ECU A is in default, so the VIN write fails the first general check:
+      `7F 2E 7F` (0x33 for the lock would come only later). Fix: after the reset, send `10 03` and
+      `27 01` / `27 02` to ECU A again before the write.

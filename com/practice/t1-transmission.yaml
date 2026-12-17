@@ -12,6 +12,7 @@ config:
 variants:
 
   - id: com-topic-tx-1
+    level: 2
     title: "Cycle time"
     tags: [cycle-time]
     learn_ref: com/tx/can-frame#purpose
@@ -38,6 +39,7 @@ variants:
     reasoning: "The gaps are 20, 20, 27, 13 and 20 ms. The frame at 0.067 is 7 ms late. That makes the gap before it too long (27 ms) and the gap after it too short (13 ms). From 0.080 the 20 ms raster is back, so the frame at 0.080 is not the problem. An average of 20 ms hides single late frames, so option D is wrong."
 
   - id: com-topic-tx-2
+    level: 1
     title: "DLC"
     tags: [dlc]
     learn_ref: com/tx/can-frame#control
@@ -60,6 +62,7 @@ variants:
     reasoning: "The frame at 1.060 has DLC 6: bytes 6 and 7 are missing. Its first six bytes look normal, and its counter goes on correctly, so only the DLC column shows the fault. A receiver that expects 8 bytes may drop this frame. Padding with `CC` applies to diagnostic frames; COM signals use the bytes defined in the layout, so D is wrong."
 
   - id: com-topic-tx-3
+    level: 2
     title: "Unused bits"
     tags: [unused-bits]
     learn_ref: com/tx/can-frame#data
@@ -83,6 +86,7 @@ variants:
     reasoning: "Byte 1 at 2.040 is `16`: the low nibble is the counter 6, which is correct, but the high nibble is 1. Bit 4 is an unused bit and must be 0. When you read byte 1 as one number (22) you miss this, so always split it into nibbles. The counter is correct, so D checks the wrong thing."
 
   - id: com-topic-tx-4
+    level: 3
     title: "Alive counter: freeze and gap"
     tags: [alive-counter]
     learn_ref: com/tx/can-frame#data
@@ -109,6 +113,7 @@ variants:
     reasoning: "The counter goes 9, 10, 11, **11** (repeat: the counter froze for one frame), 12, **14** (jump: 13 was skipped), 0. In Profile 1, 14 → 0 is the normal rollover. The counter must change in every frame, whether or not the data changed, because the receiver uses it to see that each frame is new. That is why D is wrong."
 
   - id: com-topic-tx-5
+    level: 4
     title: "Maximum counter value per profile"
     tags: [alive-counter]
     learn_ref: com/tx/can-frame#data

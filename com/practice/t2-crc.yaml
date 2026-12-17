@@ -10,6 +10,7 @@ config:
 variants:
 
   - id: com-topic-crc-1
+    level: 3
     title: "CRC-8 SAE J1850, bitwise (Python)"
     tags: [crc8-j1850]
     learn_ref: com/tx/can-frame#crc
@@ -45,6 +46,7 @@ variants:
     reasoning: "The CRC over `03 10 01 02 00 00 00` is `B4`, but the frame carries `B0`. That is one bit different (bit 2), which is typical of a corrupted CRC value, not of a wrong algorithm. The other frames match: `D0`, `91` and `88`."
 
   - id: com-topic-crc-2
+    level: 4
     title: "CRC-8, lookup table (CAPL)"
     tags: [crc8-table]
     learn_ref: com/tx/can-frame#crc
@@ -103,6 +105,7 @@ variants:
       - "The table method gives the same result as the bitwise method: one table lookup replaces the 8 shift steps."
 
   - id: com-topic-crc-3
+    level: 3
     title: "CRC-16 CCITT (Python)"
     tags: [crc16]
     learn_ref: com/tx/can-frame#crc
@@ -138,6 +141,7 @@ variants:
     reasoning: "For `00 67 01 00 00 00` the CRC is `06AC`, so byte 0 must be `06` and byte 1 `AC`. The frame carries `AC 06`: the value is right, but the byte order is swapped (low byte first). A tester that only compares the value without checking the byte order misses this; a receiver that follows the spec rejects every such frame."
 
   - id: com-topic-crc-4
+    level: 4
     title: "E2E Profile 1 with Data ID (Python)"
     tags: [e2e-p1]
     learn_ref: com/tx/can-frame#crc
@@ -175,6 +179,7 @@ variants:
       - "Option D is what you get if you leave out the Data ID: then none of the frames matches."
 
   - id: com-topic-crc-5
+    level: 5
     title: "Every frame fails: find the bug (CAPL)"
     tags: [crc-parameters]
     learn_ref: com/tx/can-frame#crc

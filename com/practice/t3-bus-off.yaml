@@ -22,6 +22,7 @@ requirements:              # shared by every variant of this topic
 variants:
 
   - id: com-topic-busoff-1
+    level: 3
     title: "L1 timing"
     tags: [l1-timing]
     learn_ref: com/busoff/bus-off#bus-off
@@ -104,6 +105,7 @@ variants:
     reasoning: "The 1st recovery is 1.018370 − 1.008370 = 10 ms. The 2nd is 1.032740 − 1.026740 = **6 ms**, outside the 9 to 11 ms window. Here the fault is gone and the first frame ECU A sends out is a good `2B0`: it still ends the recovery time. Measure from the **last** `RxErr` row of a burst: measuring from the first one adds the 8.4 ms burst and hides small deviations."
 
   - id: com-topic-busoff-2
+    level: 3
     title: "Switch from L1 to L2"
     tags: [l1-l2]
     learn_ref: com/busoff/bus-off#bus-off
@@ -189,6 +191,7 @@ variants:
       - "An off-by-one like this is a typical bug: the L1 counter starts at 1 instead of 0, or it is compared with `>=` instead of `>`."
 
   - id: com-topic-busoff-3
+    level: 4
     title: "DTC status after the first good frame"
     tags: [dtc-status]
     learn_ref: com/busoff/bus-off#ecu-reaction
@@ -276,6 +279,7 @@ variants:
       - "ECU A reports `2F`: testFailed is still set. ECU A did not heal the bus-off state."
 
   - id: com-topic-busoff-4
+    level: 4
     title: "DTC after healing"
     tags: [dtc-heal]
     learn_ref: com/busoff/bus-off#ecu-reaction
@@ -363,6 +367,7 @@ variants:
       - "ECU A answers with no DTC: it deleted the DTC when the bus-off state healed. Only a clear (`14`) may do that."
 
   - id: com-topic-busoff-5
+    level: 4
     title: "A good frame between two bus-offs"
     tags: [l1-counter-reset]
     learn_ref: com/busoff/bus-off#ecu-reaction
@@ -451,6 +456,7 @@ variants:
       - "A DTC here points to an L1 counter that ECU A does not reset after a good frame."
 
   - id: com-topic-busoff-6
+    level: 5
     title: "Error frames, but whose?"
     tags: [txerr-rxerr]
     learn_ref: com/busoff/bus-off#tec-climb
@@ -541,6 +547,7 @@ variants:
       - "ECU A was never bus-off, so its L1 counter stays 0 and it must not log the DTC: `03 59 02 FF` is right."
 
   - id: com-topic-busoff-7
+    level: 5
     title: "Two bursts in a row"
     tags: [txerr-rxerr]
     learn_ref: com/busoff/bus-off#tec-climb

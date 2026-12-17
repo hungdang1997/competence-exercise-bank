@@ -5,6 +5,7 @@ title: 0x11 ECUReset
 config:
   - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
   - "The ECU rejects a reset while vehicle speed > 0 km/h."
+  - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
     id: cd-uds-0x11-L1
@@ -49,69 +50,128 @@ levels:
 
   - level: 3
     id: cd-uds-0x11-L3
-    tags: [nrc]
-    learn_ref: cd/uds/0x11#nrc
-    spec_ref: ISO 14229-1 §9.3.4
+    tags: [p2-p2star, nrc78, functional-addressing, second-ecu]
+    learn_ref: cd/uds/0x11#suppress
+    spec_ref: ISO 14229-1 §9.3.1; Annex A.1 (NRC 0x78); ISO 14229-2, server timing (P2Server, P2*Server)
     trace:
-      - 1.206 7E0 02 11 01
-      - 1.217 7E8 03 7F 11 22
-    question: Why is the reset rejected?
+      - 10.000 7DF 02 10 03
+      - 10.008 7E8 06 50 03 00 32 01 F4
+      - 10.011 7E9 06 50 03 00 32 01 F4
+      - 11.000 7DF 02 11 01
+      - 11.012 7E8 02 51 01
+      - 11.063 7E9 03 7F 11 78
+      - 13.420 7E9 02 51 01
+      - 15.000 7E0 03 22 F1 86
+      - 15.009 7E8 04 62 F1 86 01
+      - 15.200 7E1 03 22 F1 86
+      - 15.209 7E9 04 62 F1 86 01
+    question: >
+      The vehicle is standing still. The tester resets ECU A and ECU B with one functional `11 01` and
+      measures the server timing (P2 = 50 ms, P2* = 5000 ms) from the timestamps. Which statement is correct?
     options:
-      A: "Reset conditions are not met (for example the vehicle is moving)"
-      B: "0x11 is not allowed in defaultSession"
-      C: "The request length is wrong"
-      D: "Security must be unlocked first"
-    answer: A
+      A: "Both ECUs are in time: ECU B announced the delay with 7F 11 78, and NRC 0x78 may come at any time within P2*"
+      B: "ECU B violated P2: its first response, 7F 11 78, came 63 ms after the request (more than 50 ms); its final 51 01 came 2.42 s after the request, within P2*"
+      C: "ECU B violated the timing after NRC 0x78: the final 51 01 must follow the 78 within P2 = 50 ms, and it came 2.357 s later"
+      D: "Neither ECU should answer: a functional 11 01 must be sent with the suppress bit, so both 51 01 responses are wrong"
+    answer: B
     reasoning: >
-      NRC 0x22 = conditionsNotCorrect. 0x11 is allowed in defaultSession (Table 23) and the length is
-      correct (PCI 02). In this ECU the reset is blocked while the vehicle moves.
+      Rows 1 to 3: both ECUs answer the functional 10 03; both are in extended. Row 4: the tester sends
+      11 01 on 7DF at 11.000; each ECU must answer on its own ID.
+      ECU A (7E8): 51 01 at 11.012, 12 ms after the request, inside P2. Then it resets.
+      ECU B (7E9): its first response is 7F 11 78 at 11.063, 63 ms after the request. P2 (50 ms) limits
+      the time to the first response, also when that response is NRC 0x78, so ECU B is 13 ms late.
+      After NRC 0x78 the tester waits up to P2* (5000 ms) for the final response; 51 01 at 13.420
+      (2.357 s after the 78) is in time.
+      Rows 8 to 11: both ECUs report F186 = 01, as expected after a reset. A response to a functional
+      reset is the OEM's choice; without the suppress bit both 51 01 responses are correct.
 
   - level: 4
     id: cd-uds-0x11-L4
-    tags: [suppress-bit, reset, session-transition]
+    tags: [reset, security, delay-timer, nrc-priority]
     learn_ref: cd/uds/0x11#behaviour
-    spec_ref: ISO 14229-1 §9.3.1; §7.5
+    spec_ref: ISO 14229-1 §9.3.1; §9.4 SecurityAccess (NRC 0x35, 0x36, 0x37); §7.5 general server response behaviour (Figure 5)
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.802 7E0 02 11 81
-      - 1.825 7E0 02 3E 00
-      - 3.026 7E0 03 22 F1 86
-      - 3.035 7E8 ?? ?? ?? ??
-    question: "`11 81` and `3E 00` get no reply. What does the ECU answer on the last line?"
+      - 20.000 7E0 02 10 03
+      - 20.011 7E8 06 50 03 00 32 01 F4
+      - 20.200 7E0 02 27 01
+      - 20.210 7E8 06 67 01 3A 9C 51 E7
+      - 20.300 7E0 06 27 02 11 22 33 44
+      - 20.309 7E8 03 7F 27 35
+      - 20.500 7E0 02 27 01
+      - 20.510 7E8 06 67 01 8D 04 F2 6B
+      - 20.600 7E0 06 27 02 11 22 33 44
+      - 20.609 7E8 03 7F 27 35
+      - 20.800 7E0 02 27 01
+      - 20.810 7E8 06 67 01 C1 7E 29 B0
+      - 20.900 7E0 06 27 02 11 22 33 44
+      - 20.909 7E8 03 7F 27 36
+      - 21.500 7E0 02 11 01
+      - 21.511 7E8 02 51 01
+      - 23.500 7E0 02 27 01
+      - 23.510 7E8 ?? ?? ?? ??
+    question: >
+      The vehicle is standing still. ECU A needs about 1 s to start after a reset. Remember the ECU
+      config: 3 failed attempts start a 10 s delay, and the delay restarts at power-up if the last
+      attempt failed. What does ECU A answer on the last line?
     options:
-      A: "`04 62 F1 86 01`"
-      B: "`04 62 F1 86 03`"
-      C: "`03 7F 22 7F`"
-      D: "Nothing, the suppress bit stays active"
-    answer: A
+      A: "`06 67 01 xx xx xx xx`: a new seed, because the reset cleared the failed attempts"
+      B: "`03 7F 27 37`: requiredTimeDelayNotExpired, because the delay restarted at power-up"
+      C: "`03 7F 27 7F`: serviceNotSupportedInActiveSession"
+      D: "`03 7F 27 36`: exceededNumberOfAttempts, still counted from before the reset"
+    answer: C
     reasoning: >
-      0x81 = hardReset + suppress bit, so no positive response. 3E 00 is lost because the ECU is
-      still booting. After start-up the ECU is in defaultSession: F186 = 01. 0x22 is allowed in
-      defaultSession, so no 0x7F.
+      Rows 1 to 2: ECU A enters extended. Rows 3 to 14: three seed and key rounds, all with the wrong key.
+      The first two keys get 35 (invalidKey), the third gets 36 (exceededNumberOfAttempts) and starts the
+      10 s delay at about 20.909.
+      Rows 15 to 16: 11 01 is accepted (vehicle standing), 51 01 comes first, then ECU A resets. After the
+      start-up ECU A is in defaultSession with security locked. The last attempt failed, so by the config
+      the 10 s delay restarts at power-up and is still running at 23.500.
+      Row 17: the tester sends 27 01 without sending 10 03 first. Two checks fail: 27 is not supported in
+      default (7F) and the delay is running (37). The session check is a general check that runs before
+      the service-specific checks of 0x27, so ECU A answers 03 7F 27 7F.
+      With 10 03 sent first, the same 27 01 would get 7F 27 37.
 
   - level: 5
     id: cd-uds-0x11-L5
-    tags: [nrc78, suppress-bit, p2-p2star]
-    learn_ref: cd/uds/0x11#suppress
-    spec_ref: ISO 14229-1 §7.5 (note on NRC 0x78)
+    tags: [reset, tester-timing, nrc78, second-ecu]
+    learn_ref: cd/uds/0x11#answer-first
+    spec_ref: ISO 14229-1 §9.3.1; Annex A.1 (NRC 0x78); §9.2.1; ISO 14229-2, server timing (P2Server, P2*Server)
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.719 7E0 02 27 01
-      - 1.729 7E8 06 67 01 5A 3C 91 0E
-      - 1.780 7E0 06 27 02 A5 C3 6E F1
-      - 1.789 7E8 02 67 02
-      - 2.401 7E0 02 11 82
-      - 2.443 7E8 03 7F 11 78
-      - 3.652 7E8 02 51 02
-    question: The tester set the suppress bit (`11 82`), but the ECU still sent `51 02`. Is this correct?
+      - 30.000 7DF 02 10 03
+      - 30.008 7E8 06 50 03 00 32 01 F4
+      - 30.011 7E9 06 50 03 00 32 01 F4
+      - 30.500 7E0 02 11 01
+      - 30.521 7E8 03 7F 11 78
+      - 30.890 7E8 02 51 01
+      - 31.000 7DF 02 3E 80
+      - 31.040 7E0 02 10 03
+      - 31.300 7E1 03 22 F1 86
+      - 31.309 7E9 04 62 F1 86 03
+      - 31.600 7E0 02 27 01
+      - 31.609 7E8 03 7F 27 7F
+      - 32.000 7E0 03 22 F1 86
+      - 32.009 7E8 04 62 F1 86 01
+      - 33.000 7DF 02 3E 80
+      - 33.300 7E1 02 27 01
+      - 33.310 7E9 06 67 01 5A 3C 91 0E
+    question: >
+      The vehicle is standing still. The script puts both ECUs in extended, resets ECU A, brings ECU A
+      back to extended, then starts seed and key on ECU A. ECU A needs 500 ms after its positive response
+      to restart. ECU A answers `27 01` with `7F 27 7F`. What is the wrong tester step?
     options:
-      A: "No, it is a bug: with the suppress bit there must be no positive response"
-      B: "Yes: once the ECU has sent NRC 0x78, a final response is mandatory whatever the suppress bit"
-      C: "Yes, because a keyOffOnReset always answers"
-      D: "No, 51 02 belongs to another request"
-    answer: B
+      A: "The tester sent 10 03 at 31.040, only 150 ms after 51 01, while ECU A was still restarting; the request got no answer and the tester went on without the 50 03, so ECU A stayed in defaultSession"
+      B: "ECU A violated the timing: after 7F 11 78 the final 51 01 must come within P2 = 50 ms, so the tester's requests overlapped with ECU A's late reset"
+      C: "The functional 3E 80 at 31.000 should have kept ECU A in extendedDiagnosticSession; ECU A dropped the session by mistake"
+      D: "ECU A is faulty: the delay timer restarts at power-up, so it should answer 27 01 with 7F 27 37"
+    answer: A
     reasoning: >
-      The ECU needed more than P2 (50 ms) and sent 7F 11 78 at 42 ms. After NRC 0x78 the final
-      response must be sent independent of the suppress bit. It came 1.2 s later, within P2* (5 s).
+      Rows 1 to 3: both ECUs answer the functional 10 03 and are in extended.
+      Rows 4 to 6: ECU A sends 7F 11 78 after 21 ms (inside P2 = 50 ms), then 51 01 after 390 ms (inside
+      P2* = 5000 ms). The timing is correct. ECU A resets after 51 01 and needs until about 31.390 to restart.
+      Row 7: the functional 3E 80 reaches ECU B; ECU A is restarting. A reset always ends in default anyway.
+      Row 8: the tester sends 10 03 to ECU A at 31.040, 150 ms after 51 01. ECU A is still restarting and
+      ignores it: no 50 03 comes within P2. The tester does not check this and goes on.
+      Rows 11 to 14: ECU A is in default, so 27 01 gets 7F 27 7F, and F186 reads 01.
+      Rows 9, 10, 15 to 17: ECU B stays in extended (F186 = 03) and gives a seed, so the bus and ECU B are fine.
+      No key ever failed on ECU A, so no delay timer runs; 37 would be wrong even in extended.
+      The fix: wait for the restart time after 51 01, send 10 03, and observe 50 03 before 27 01.

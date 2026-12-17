@@ -5,6 +5,7 @@ title: 0x14 ClearDiagnosticInformation / 0x19 ReadDTCInformation
 config:
   - "Tester 0x7E0, ECU 0x7E8, padding 0xCC. DTCStatusAvailabilityMask = 0xFF."
   - "Status bits: 0 testFailed, 1 testFailedThisOperationCycle, 2 pendingDTC, 3 confirmedDTC, 4 testNotCompletedSinceLastClear, 5 testFailedSinceLastClear, 6 testNotCompletedThisOperationCycle, 7 warningIndicatorRequested."
+  - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
     id: cd-uds-dtc-L1
@@ -46,64 +47,119 @@ levels:
 
   - level: 3
     id: cd-uds-dtc-L3
-    tags: [nrc, message-length, clear-dtc]
-    learn_ref: cd/uds/0x14#format
-    spec_ref: ISO 14229-1 §11.2.2, §11.2.4
+    tags: [functional-addressing, nrc-suppression, clear-dtc, multi-frame, second-ecu]
+    learn_ref: cd/uds/0x14#nrc
+    spec_ref: ISO 14229-1 §7.5 (functionally addressed requests, NRC suppression); ISO 14229-1 §11.2.4; ISO 14229-1 Annex D.2
     trace:
-      - 1.206 7E0 03 14 FF FF
-      - 1.215 7E8 03 7F 14 13
-    question: Why is the clear request rejected?
+      - 2.000 7DF 03 14 FF FF
+      - 2.009 7E8 03 7F 14 13
+      - 2.011 7E9 03 7F 14 13
+      - 2.300 7DF 04 14 12 00 00
+      - 2.312 7E8 01 54
+      - 2.600 7DF 03 19 02 08
+      - 2.609 7E8 07 59 02 FF AB CD EF 08
+      - 2.611 7E9 10 0B 59 02 FF 11 22 33
+      - 2.613 7E1 30 00 00
+      - 2.615 7E9 21 08 44 55 66 2F
+    question: >
+      The tester clears group 12 00 00 on 7DF. ECU A answers `54`, ECU B sends nothing. What does ECU B's
+      silence tell you?
     options:
-      A: "groupOfDTC has only 2 bytes; it must be 3 (FF FF FF = all groups)"
-      B: "Clearing DTCs needs extendedDiagnosticSession"
-      C: "Group FF FF is not supported"
-      D: "Conditions are not met"
+      A: "ECU B does not support group 12 00 00: it would answer NRC 0x31, and 0x31 is never sent to a functional request; ECU B cleared nothing"
+      B: "ECU B cleared the group; the positive response to a functional request is suppressed"
+      C: "ECU B rejected the request with NRC 0x13 again, but NRCs to functional requests are always suppressed"
+      D: "ECU B cleared the group, and its DTCs at 2.611 failed again after the clear"
     answer: A
     reasoning: >
-      0x14 takes a 3-byte groupOfDTC. 14 FF FF is one byte short: NRC 0x13. An unsupported group would give 0x31.
+      2.000: `14 FF FF` on 7DF is one byte short. Both ECUs answer `7F 14 13`: NRC 0x13 is sent also to a
+      functional request, so option C is wrong. 2.300: `14 12 00 00` has the right length. ECU A supports
+      the group and answers `54`. 0x14 has no sub-function, so there is no suppress bit, and a positive
+      response to a functional request is sent normally: ECU B did not clear, or it would answer `54` too.
+      The only reason for silence is an NRC that is suppressed for functional requests: 0x31, group not
+      supported (with 0x11, 0x12, 0x7E and 0x7F). The read at 2.600 (mask 08, confirmed) confirms it: ECU B
+      answers a First Frame of 11 bytes, the tester sends Flow Control on 7E1, and the Consecutive Frame
+      completes two DTCs: 11 22 33 status 08 and 44 55 66 status 2F. A clear resets confirmedDTC (bit 3)
+      to 0, and it comes back only when the OEM confirmation threshold is reached again, not 0.3 s later.
+      Both DTCs have bit 3 set, so ECU B kept its memory.
 
   - level: 4
     id: cd-uds-dtc-L4
-    tags: [dtc-status, status-mask]
-    learn_ref: cd/uds/0x19#status-mask
-    spec_ref: ISO 14229-1 §11.3.2 (reportDTCByStatusMask)
+    tags: [dtc-status, clear-dtc, dtc-setting, session-transition, nrc78]
+    learn_ref: cd/uds/0x19#clear-and-dtc-setting
+    spec_ref: ISO 14229-1 §9.9.1 (ControlDTCSetting); ISO 14229-1 §11.2; ISO 14229-1 Annex D.2; ISO 14229-1 §9.2.1, Figure 7
     trace:
-      - 1.206 7E0 03 19 02 01
-      - 1.215 7E8 ?? ?? ?? ?? ?? ?? ?? ??
-    question: "Stored in the ECU: 0x123456 status 0x09, 0xABCDEF status 0x08. What does the ECU answer?"
+      - 1.000 7E0 02 10 03
+      - 1.011 7E8 06 50 03 00 32 01 F4
+      - 1.300 7E0 03 19 02 FF
+      - 1.309 7E8 07 59 02 FF 12 34 56 2F
+      - 1.600 7E0 02 85 02
+      - 1.609 7E8 02 C5 02
+      - 1.900 7E0 04 14 FF FF FF
+      - 1.912 7E8 03 7F 14 78
+      - 2.480 7E8 01 54
+      - 3.900 7DF 02 3E 80
+      - 5.900 7E0 02 10 03
+      - 5.911 7E8 06 50 03 00 32 01 F4
+      - 7.900 7DF 02 3E 80
+      - 8.200 7E0 03 19 02 FF
+      - 8.209 7E8 ?? ?? ?? ?? ?? ?? ?? ??
+    question: >
+      The fault behind DTC 12 34 56 stays present the whole time, and its monitor runs every 100 ms. What
+      are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`07 59 02 FF 12 34 56 09`"
-      B: "A multi-frame response with both DTCs"
-      C: "`03 59 02 FF`"
-      D: "`03 7F 19 31`"
+      A: "`07 59 02 FF 12 34 56 50`"
+      B: "`07 59 02 FF 12 34 56 27`"
+      C: "`07 59 02 FF 12 34 56 2F`"
+      D: "`07 59 02 FF 12 34 56 00`"
     answer: A
     reasoning: >
-      A DTC is reported when (status AND mask) is not 0. Mask 0x01: 0x09 AND 0x01 = 1, reported.
-      0x08 AND 0x01 = 0, not reported. Payload 59 02 FF 12 34 56 09 = 7 bytes, single frame.
+      1.309: before anything, the DTC has status 2F (bits 0, 1, 2, 3, 5: failing, confirmed). 1.609: `C5 02`,
+      DTC setting is off, so ECU A stops updating status bits. 1.900: the clear answers `78` (still erasing),
+      then `54` at 2.480. A clear still works while DTC setting is off and sets every status to 50
+      (bit 4 testNotCompletedSinceLastClear + bit 6 testNotCompletedThisOperationCycle). The monitor keeps
+      failing, but with DTC setting off it cannot change the bits, so no 27. 5.900: `10 03` again is
+      extended to extended: security would lock, but DTC setting stays off. The gaps between requests (2.0 s,
+      2.0 s, 2.0 s, 0.3 s) stay inside S3, so ECU A never drops to default (which would switch DTC setting
+      back on). Mask FF matches 50 (50 AND FF = 50), so the DTC is listed: `07 59 02 FF 12 34 56 50`.
 
   - level: 5
     id: cd-uds-dtc-L5
-    tags: [dtc-status, clear-dtc, nrc78]
-    learn_ref: cd/uds/0x19#status-byte
-    spec_ref: ISO 14229-1 Annex D.2
+    tags: [status-mask, clear-dtc, nrc78, two-ecus, multi-frame]
+    learn_ref: cd/uds/0x19#status-mask
+    spec_ref: ISO 14229-1 §11.3 (reportDTCByStatusMask); ISO 14229-1 §11.2; ISO 14229-1 Annex D.2; ISO 14229-1 Annex A.1 (NRC 0x78)
     trace:
-      - 1.206 7E0 03 19 02 09
-      - 1.215 7E8 07 59 02 FF 12 34 56 09
-      - 1.810 7E0 04 14 FF FF FF
-      - 1.822 7E8 03 7F 14 78
-      - 2.390 7E8 01 54
-      - 2.902 7E0 03 19 02 09
-      - 2.911 7E8 03 59 02 FF
-      - 4.903 7E0 03 19 02 09
-      - 4.912 7E8 07 59 02 FF 12 34 56 27
-    question: After the clear, DTC 0x123456 comes back with status 0x27. What does it tell you?
+      - 1.000 7DF 03 19 02 09
+      - 1.009 7E8 10 0B 59 02 FF 12 34 56
+      - 1.011 7E0 30 00 00
+      - 1.013 7E8 21 2F AB CD EF 08
+      - 1.015 7E9 07 59 02 FF 11 22 33 09
+      - 1.400 7DF 04 14 FF FF FF
+      - 1.409 7E9 01 54
+      - 1.412 7E8 03 7F 14 78
+      - 3.412 7E8 03 7F 14 78
+      - 4.100 7E8 01 54
+      - 4.500 7DF 03 19 02 09
+      - 4.509 7E8 07 59 02 FF 12 34 56 27
+      - 4.511 7E9 07 59 02 FF 11 22 33 50
+      - 4.800 7DF 03 19 02 FF
+      - 4.809 7E8 10 0B 59 02 FF 12 34 56
+      - 4.811 7E0 30 00 00
+      - 4.813 7E8 21 27 AB CD EF 50
+      - 4.815 7E9 07 59 02 FF 11 22 33 50
+    question: One ECU response in this log breaks ISO 14229-1. Which one?
     options:
-      A: "The fault is still present: failed now, failed this cycle, pending, failed since clear, but not confirmed yet"
-      B: "The DTC is confirmed again and the warning lamp is on"
-      C: "The clear did not work"
-      D: "The ECU reports old data from before the clear"
+      A: "ECU B at 4.511: it lists DTC 11 22 33 with status 50 for mask 09"
+      B: "ECU A at 4.509: DTC 12 34 56 must not come back after a clear until the next operation cycle"
+      C: "ECU A at 3.412: after one NRC 0x78 the final response must follow; a second 0x78 is not allowed"
+      D: "ECU A at 4.813: DTC AB CD EF with status 50 must not be listed right after a clear"
     answer: A
     reasoning: >
-      0x27 = bits 0, 1, 2, 5: testFailed, testFailedThisOperationCycle, pendingDTC, testFailedSinceLastClear.
-      Bit 3 (confirmed) and bit 7 (warning lamp) are 0. The clear worked (empty list at 2.911); the test ran
-      again and failed, so the fault is physically still there.
+      1.000: functional read with mask 09. ECU A answers 11 bytes in two frames (12 34 56 / 2F,
+      AB CD EF / 08), ECU B one DTC (11 22 33 / 09). 1.400: functional clear. ECU B answers `54` at once.
+      ECU A answers `78` after 12 ms (within P2), again 2.0 s later and `54` 0.688 s later: each 0x78
+      restarts P2*, and repeated 0x78 are allowed, so C is wrong. 4.500: read with mask 09 again. ECU A
+      lists 12 34 56 with 27 (bits 0, 1, 2, 5): the fault is still present and failed again after the clear,
+      which is correct, so B is wrong. ECU B lists 11 22 33 with 50: 50 AND 09 = 00, no common bit, so ECU B
+      must not list this DTC; the correct answer is `03 59 02 FF`. 4.800: with mask FF every status that
+      is not 00 matches, so ECU A listing AB CD EF / 50 and ECU B listing 11 22 33 / 50 is correct, and D is
+      wrong. The defect is ECU B's answer at 4.511.

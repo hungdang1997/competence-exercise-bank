@@ -9,6 +9,7 @@ config: ['ECU A checks 1A0 every 10 ms. Counter-based debouncing: +1 per failed 
     condition is off, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
 variants:
 - id: fm-topic-chart-1
+  level: 2
   title: Reversible reaction
   learn_ref: fm/chain/functional-chain#chain
   spec_ref: AUTOSAR SWS Dem / SWS FiM (training values)
@@ -170,6 +171,7 @@ variants:
       counter falls back to −5 at 300 ms, PASSED. testFailed is cleared, the DTC stays stored as passive `2E` (chart D wrongly deletes it).', 'FID_ACC is RE: the
       ACC function is permitted again at PASSED (chart C keeps it inhibited, as an IR fault would).']
 - id: fm-topic-chart-2
+  level: 3
   title: Irreversible reaction
   learn_ref: fm/chain/fid#reversible
   spec_ref: AUTOSAR SWS FiM (training values)
@@ -352,6 +354,7 @@ variants:
       ms) the function stays inhibited (chart A shows RE behaviour).', 'The next ignition cycle starts at 420 ms with 1A0 present: the function is permitted again
       (chart B never permits it).']
 - id: fm-topic-chart-3
+  level: 3
   title: Enable condition
   learn_ref: fm/chain/functional-chain#enable-conditions
   spec_ref: AUTOSAR SWS Dem (training values)

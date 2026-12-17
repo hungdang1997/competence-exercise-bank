@@ -138,6 +138,8 @@ def check_topic(doc: dict, rel, errors: list, seen_ids: set):
         for k in TOPIC_REQUIRED:
             if k not in v:
                 errors.append(f"{where}: missing '{k}'")
+        if v.get("level") not in (1, 2, 3, 4, 5):
+            errors.append(f"{where}: level must be 1..5 (difficulty rubric: docs/difficulty-rubric.md in the app repo)")
         if v.get("id") in seen_ids:
             errors.append(f"{rel}: duplicate id {v.get('id')}")
         seen_ids.add(v.get("id"))

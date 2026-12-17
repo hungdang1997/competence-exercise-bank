@@ -6,6 +6,7 @@ config:
   - "ECU A: 0x7E0 / 0x7E8. Functional 0x7DF. Padding 0xCC."
   - "0x28 and 0x85 are supported in extendedDiagnosticSession only."
   - "DTC 0xC12300 in ECU A = lost communication with ECU B."
+  - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
     id: cd-uds-comm-L1
@@ -47,72 +48,120 @@ levels:
 
   - level: 3
     id: cd-uds-comm-L3
-    tags: [nrc, session]
+    tags: [s3, functional-addressing, nrc-suppression, second-ecu]
     learn_ref: cd/uds/0x28#nrc
-    spec_ref: ISO 14229-1 §9.2.1, Table 23
+    spec_ref: ISO 14229-1 §7.5 (functionally addressed requests, NRC suppression); ISO 14229-1 §9.2.1, Figure 7; ISO 14229-2 (S3server)
     trace:
-      - 1.206 7E0 03 28 03 01
-      - 1.215 7E8 03 7F 28 7F
-    question: Why is the request rejected?
+      - 1.000 7DF 02 10 03
+      - 1.009 7E8 06 50 03 00 32 01 F4
+      - 1.012 7E9 06 50 03 00 32 01 F4
+      - 3.000 7E0 02 3E 80
+      - 5.000 7E0 02 3E 80
+      - 7.000 7E0 02 3E 80
+      - 7.300 7DF 02 85 02
+      - 7.309 7E8 02 C5 02
+      - 7.600 7DF 03 28 03 01
+      - 7.609 7E8 02 68 03
+    question: >
+      Only ECU A answers `85 02` and `28 03 01` on 7DF; ECU B stays silent. What is ECU B's state after
+      7.609?
     options:
-      A: "0x28 is not supported in defaultSession"
-      B: "communicationType 0x01 is not supported"
-      C: "The request is too long"
-      D: "Security is locked"
+      A: "Default session: its S3 ran out at about 6.0 s, it refused both requests without an answer (NRC 0x7F is not sent to functional requests) and still sends normal messages and stores DTCs"
+      B: "Extended session, normal messages and DTC setting off: positive responses to functional requests are never sent"
+      C: "Extended session: ECU B restarts its S3 on the `3E 80` frames to ECU A, but it accepts 0x28 and 0x85 only on 7E1"
+      D: "Default session since 1.012: `10 03` on 7DF changes the session of the first ECU that answers only"
     answer: A
     reasoning: >
-      NRC 0x7F = serviceNotSupportedInActiveSession. The ECU starts in defaultSession; 0x28 needs a
-      non-default session (Table 23).
+      1.000: `10 03` on 7DF, both ECUs answer `50 03`. From 3.000 the tester sends `3E 80` on 7E0: only
+      ECU A restarts S3. ECU B's last request is the `10 03` at 1.000, so its S3 (5 s) runs out at about
+      6.0 s and ECU B falls back to defaultSession without a frame. 7.300 and 7.600: 0x85 and 0x28 are
+      supported in extended only. ECU A (extended) answers `C5 02` and `68 03`. ECU B (default) would answer
+      `7F 85 7F` and `7F 28 7F` to a physical request, but NRC 0x7F is suppressed for functional requests,
+      so ECU B sends nothing. A positive response would be sent (no suppress bit in `85 02` and `28 03 01`),
+      so silence here means refused. ECU B keeps sending its normal messages and keeps updating DTCs.
+      Fix: keep all ECUs alive with `3E 80` on 7DF.
 
   - level: 4
     id: cd-uds-comm-L4
-    tags: [session-transition]
-    learn_ref: cd/uds/0x28#session-reset
-    spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 3)
+    tags: [nrc-priority, ecu-reset, session-transition, security]
+    learn_ref: cd/uds/0x28#nrc
+    spec_ref: ISO 14229-1 §7.5 (general server response behaviour, Figures 5 and 6); ISO 14229-1 §9.5.4; ISO 14229-1 §9.2.1, Figure 7; ISO 14229-1 §9.3 (ECUReset)
     trace:
-      - 1.206 7E0 02 10 03
-      - 1.217 7E8 06 50 03 00 32 01 F4
-      - 1.604 7E0 03 28 03 01
-      - 1.613 7E8 02 68 03
-      - 1.905 7E0 02 85 02
-      - 1.914 7E8 02 C5 02
-      - 3.207 7E0 02 10 03
-      - 3.218 7E8 06 50 03 00 32 01 F4
-    question: After the last `10 03`, what is the state of normal communication and DTC setting?
+      - 1.000 7E0 02 10 03
+      - 1.011 7E8 06 50 03 00 32 01 F4
+      - 1.300 7E0 02 27 01
+      - 1.309 7E8 06 67 01 5A 3C 91 0E
+      - 1.360 7E0 06 27 02 A5 C3 6E F1
+      - 1.369 7E8 02 67 02
+      - 1.600 7E0 02 85 02
+      - 1.609 7E8 02 C5 02
+      - 1.900 7E0 03 28 03 01
+      - 1.909 7E8 02 68 03
+      - 3.900 7E0 02 11 01
+      - 3.910 7E8 02 51 01
+      - 4.500 7E0 02 10 03
+      - 4.511 7E8 06 50 03 00 32 01 F4
+      - 4.800 7E0 02 28 06
+      - 4.809 7E8 ?? ?? ?? ??
+    question: What are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "Communication still disabled, DTC setting still off"
-      B: "Both back to normal"
-      C: "Communication back on, DTC setting still off"
-      D: "Both back to normal because security was relocked"
-    answer: A
+      A: "`03 7F 28 7F`"
+      B: "`03 7F 28 33`"
+      C: "`03 7F 28 13`"
+      D: "`03 7F 28 12`"
+    answer: D
     reasoning: >
-      Moving from a non-default session to a non-default session (even the same one) keeps 0x28 and
-      0x85 states. Only security is relocked. Returning to defaultSession would reset both.
+      Follow ECU A. 1.011 extended, 1.369 unlocked, 1.609 DTC setting off, 1.909 normal messages off.
+      3.900: `11 01`, ECU A answers `51 01` and restarts: defaultSession, security locked, normal messages
+      and DTC setting back on. 4.500: `10 03`, ECU A is in extended again (still locked). Now `28 06`:
+      0x28 is supported in extended, so the session check passes (no 0x7F). 0x28 needs no security in this
+      ECU, so the lock does not matter (no 0x33). The request has the minimum length for a service with a
+      sub-function (SID + controlType), so the next check is the controlType: 0x06 is reserved, NRC 0x12.
+      The missing communicationType (0x13) would be found only by the later length check of the service.
+      ECU A answers `03 7F 28 12`.
 
   - level: 5
     id: cd-uds-comm-L5
-    tags: [session-transition, flashing, functional-addressing]
-    learn_ref: cd/uds/0x28#session-reset
-    spec_ref: ISO 14229-1 §9.2.1, Figure 7 (transition 4)
+    tags: [flashing, functional-addressing, nrc-suppression, suppress-bit, nrc78, two-ecus]
+    learn_ref: cd/uds/0x28#flashing
+    spec_ref: ISO 14229-1 §7.5 (suppressPosRspMsgIndicationBit, NRC 0x78, functional NRC suppression); ISO 14229-1 §9.5 and §9.9; ISO 14229-1 §9.2.1, Figure 7
     trace:
-      - 1.206 7DF 02 10 83
-      - 1.507 7DF 02 85 82
-      - 1.808 7DF 03 28 83 01
-      - 3.810 7DF 02 3E 80
-      - 5.811 7DF 02 3E 80
-      - 7.812 7DF 02 3E 80
-      - 9.110 7E0 02 10 01
-      - 9.121 7E8 06 50 01 00 32 01 F4
-      - 11.630 7E0 03 19 02 09
-      - 11.639 7E8 07 59 02 FF C1 23 00 09
-    question: Before flashing ECU B, the tester switched DTC setting off in all ECUs. Why does ECU A still store DTC 0xC12300 (lost communication with ECU B)?
+      - 1.000 7DF 02 10 83
+      - 1.009 7E8 03 7F 10 22
+      - 1.012 7E9 03 7F 10 78
+      - 1.130 7E9 06 50 03 00 32 01 F4
+      - 1.400 7DF 02 85 82
+      - 1.700 7DF 03 28 83 01
+      - 3.700 7DF 02 3E 80
+      - 5.700 7DF 02 3E 80
+      - 7.700 7DF 02 3E 80
+      - 9.700 7DF 02 3E 80
+      - 10.000 7E1 03 22 F1 86
+      - 10.009 7E9 04 62 F1 86 03
+      - 10.300 7DF 02 10 81
+      - 10.600 7E0 03 22 F1 86
+      - 10.609 7E8 04 62 F1 86 01
+      - 11.000 7E0 03 19 02 09
+      - 11.009 7E8 07 59 02 FF C1 23 00 2E
+    question: >
+      The script was meant to switch DTC setting and normal messages off in all ECUs during the session.
+      Afterwards ECU A holds DTC C1 23 00 (lost communication with ECU B). What is the root cause?
     options:
-      A: "10 01 sent to ECU A alone re-enabled its communication and DTC setting while ECU B was still silent"
-      B: "85 82 had the suppress bit, so it was not executed"
-      C: "28 83 01 never reached ECU A"
-      D: "ECU A needs 0x14 before DTC setting can be switched off"
+      A: "The script went on after ECU A refused `10 83` with NRC 0x22: ECU A stayed in default and refused `85 82` and `28 83 01` without an answer"
+      B: "ECU B broke the suppress bit by sending `50 03` at 1.130, so the script could not trust ECU B's later silence"
+      C: "`3E 80` every 2 s is too slow; ECU A's S3 ran out and its DTC setting came back on"
+      D: "The functional `10 81` at 10.300 brought ECU A back to default before ECU B"
     answer: A
     reasoning: >
-      Going back to defaultSession resets 0x28 and 0x85: ECU A sends and monitors again, and stores DTCs
-      again. ECU B is still silent (communication disabled), so ECU A detects the loss. Return all ECUs to
-      defaultSession together (functional 10 01), or after ECU B is back.
+      1.000: `10 83` on 7DF. ECU A answers `7F 10 22` (conditions not correct): NRC 0x22 is sent even to a
+      functional request with the suppress bit, because the suppress bit hides only positive responses.
+      ECU B answers `78` and then `50 03`: after a 0x78 the final positive response must be sent even with
+      the suppress bit, so ECU B is correct (B is wrong). From here ECU A is still in default. 1.400 and
+      1.700: `85 82` and `28 83 01` are supported in extended only. ECU B (extended) executes both without a
+      response. ECU A would answer NRC 0x7F, which is never sent to a functional request, so it stays
+      silent and keeps DTC setting and normal messages on. ECU B now sends no normal messages, and ECU A,
+      still monitoring, stores C1 23 00. The `3E 80` gaps are 2.0 s (C is wrong: ECU A was never in
+      extended), and 10.009 shows ECU B still in extended. `10 81` at 10.300 is functional, so both ECUs
+      return together (D is wrong); 10.609 shows ECU A in default. At 11.009 the DTC reads 2E: confirmed and
+      failed this cycle, testFailed 0 because ECU B sends again. Fix: check every NRC, also on functional
+      requests, and stop the sequence when an ECU refuses the session change.

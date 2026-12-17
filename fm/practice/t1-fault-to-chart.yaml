@@ -9,8 +9,8 @@ title: Predict ECU A's reaction from the fault list
 config: ['ECU A checks 0x1A0 every 10 ms. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 = PASSED after 5 good checks in a row. The debounce counter
     moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions are one decimal value, one bit per condition: bit 0: EC_SUPPLY_9V_16V, bit 1:
     EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 goes to 0 when the supply voltage _AdcPhy_data_au16._0_ has been below 9000 mV for 20 ms; it
-    goes back to 1 after 20 ms in range). A bit value of 0 means the EC is active (unfulfilled) and blocks fault logging: ECU A freezes the counter. A bit value of
-    1 means passive (fulfilled): checks are counted. At the start of an ignition cycle the counter starts again from 0.']
+    goes back to 1 only after 500 ms stable in range). A bit value of 0 means the EC is active (unfulfilled) and blocks fault logging: ECU A freezes the counter.
+    A bit value of 1 means passive (fulfilled): checks are counted. At the start of an ignition cycle the counter starts again from 0.']
 variants:
 - id: fm-topic-chart-1
   level: 2
@@ -32,8 +32,8 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is fulfilled when the supply voltage has been between 9 V and 16 V for 20 ms, and not fulfilled when it has been outside that range for
-        20 ms.
+      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been outside 9 V to 16 V for 20 ms. It is fulfilled again only after the supply has stayed
+        between 9 V and 16 V for 500 ms without a break; a dip restarts the 500 ms.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:
@@ -212,8 +212,8 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is fulfilled when the supply voltage has been between 9 V and 16 V for 20 ms, and not fulfilled when it has been outside that range for
-        20 ms.
+      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been outside 9 V to 16 V for 20 ms. It is fulfilled again only after the supply has stayed
+        between 9 V and 16 V for 500 ms without a break; a dip restarts the 500 ms.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:
@@ -415,8 +415,8 @@ variants:
     type: eclogic
     conditions:
     - name: EC_SUPPLY_9V_16V
-      def: EC_SUPPLY_9V_16V is fulfilled when the supply voltage has been between 9 V and 16 V for 20 ms, and not fulfilled when it has been outside that range for
-        20 ms.
+      def: EC_SUPPLY_9V_16V is not fulfilled when the supply voltage has been outside 9 V to 16 V for 20 ms. It is fulfilled again only after the supply has stayed
+        between 9 V and 16 V for 500 ms without a break; a dip restarts the 500 ms.
     - name: EC_IGNITION_ON
       def: EC_IGNITION_ON is fulfilled while the ignition (KL15) is on.
     groups:
@@ -426,23 +426,21 @@ variants:
       needs: [EC_IGNITION_ON]
     - name: ECG_INTERNAL
       needs: [EC_SUPPLY_9V_16V]
-  task: The restbus stops 0x1A0 at 50 ms and does not send it again. The supply drops below 9000 mV (about 8500 mV) at 55 ms and is back above 9000 mV at 155 ms.
-    Which reaction chart shows what ECU A does?
+  task: The restbus stops 0x1A0 at 50 ms and does not send it again. The supply drops below 9000 mV (about 8500 mV) at 55 ms and is back above 9000 mV at 155 ms,
+    then stays stable. Which reaction chart shows what ECU A does?
   charts:
     A:
       type: fmchart
-      t: [0, 300]
-      ticks: [0, 100, 200, 300]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
-      - t: 55
-        label: < 9 V
       - t: 75
         label: EC active
       - t: 155
         label: 9 V back
-      - t: 175
+      - t: 655
         label: EC passive
       rows:
       - label: Supply voltage (mV)
@@ -460,11 +458,11 @@ variants:
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [75, 2], [175, 3]]
+        steps: [[0, 3], [75, 2], [655, 3]]
       - label: 0x1A0|error condition
         kind: rx
         period: 10
-        bad: [[50, 300]]
+        bad: [[50, 800]]
         fault: timeout
       - label: Debounce counter
         kind: level
@@ -475,30 +473,28 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, -3], [70, -1], [180, 1], [190, 3], [200, 5]]
+        steps: [[0, -5], [60, -3], [70, -1], [660, 1], [670, 3], [680, 5]]
         hl: true
       - label: testFailed|state bit 0
         kind: bit
-        steps: [[0, 0], [200, 1]]
+        steps: [[0, 0], [680, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
-        steps: [[0, 1], [200, 0]]
+        steps: [[0, 1], [680, 0]]
         hl: true
     B:
       type: fmchart
-      t: [0, 300]
-      ticks: [0, 100, 200, 300]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
-      - t: 55
-        label: < 9 V
       - t: 75
         label: EC active
       - t: 155
         label: 9 V back
-      - t: 175
+      - t: 655
         label: EC passive
       rows:
       - label: Supply voltage (mV)
@@ -516,11 +512,11 @@ variants:
         kind: num
         min: 0
         max: 3
-        steps: [[0, 3], [75, 2], [175, 3]]
+        steps: [[0, 3], [75, 2], [655, 3]]
       - label: 0x1A0|error condition
         kind: rx
         period: 10
-        bad: [[50, 300]]
+        bad: [[50, 800]]
         fault: timeout
       - label: Debounce counter
         kind: level
@@ -543,18 +539,70 @@ variants:
         hl: true
     C:
       type: fmchart
-      t: [0, 300]
-      ticks: [0, 100, 200, 300]
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
       events:
       - t: 50
         label: 0x1A0 stops
-      - t: 55
-        label: < 9 V
       - t: 75
         label: EC active
       - t: 155
         label: 9 V back
-      - t: 175
+      - t: 655
+        label: EC passive
+      rows:
+      - label: Supply voltage (mV)
+        kind: analog
+        min: 8000
+        max: 13000
+        period: 1
+        tau: 2.5
+        noise: 100
+        levels: [[0, 12000], [50, 8500], [155, 12000]]
+        lines:
+        - v: 9000
+          label: 9000 (EC)
+      - label: Enable conditions
+        kind: num
+        min: 0
+        max: 3
+        steps: [[0, 3], [75, 2], [655, 3]]
+      - label: 0x1A0|error condition
+        kind: rx
+        period: 10
+        bad: [[50, 800]]
+        fault: timeout
+      - label: Debounce counter
+        kind: level
+        min: -5
+        max: 5
+        lines:
+        - v: 5
+          label: +5 FAILED
+        - v: -5
+          label: −5 PASSED
+        steps: [[0, -5], [60, -3], [70, -1], [655, -5], [660, -3], [670, -1], [680, 1], [690, 3], [700, 5]]
+        hl: true
+      - label: testFailed|state bit 0
+        kind: bit
+        steps: [[0, 0], [700, 1]]
+      - label: FID_ACC
+        kind: bit
+        names: [inhibited, permitted]
+        steps: [[0, 1], [700, 0]]
+        hl: true
+    D:
+      type: fmchart
+      t: [0, 800]
+      ticks: [0, 200, 400, 600, 800]
+      events:
+      - t: 50
+        label: 0x1A0 stops
+      - t: 75
+        label: EC active
+      - t: 155
+        label: 9 V back
+      - t: 655
         label: EC passive
       rows:
       - label: Supply voltage (mV)
@@ -576,7 +624,7 @@ variants:
       - label: 0x1A0|error condition
         kind: rx
         period: 10
-        bad: [[50, 300]]
+        bad: [[50, 800]]
         fault: timeout
       - label: Debounce counter
         kind: level
@@ -587,63 +635,7 @@ variants:
           label: +5 FAILED
         - v: -5
           label: −5 PASSED
-        steps: [[0, -5], [60, -3], [70, -1], [175, -5], [180, -3], [190, -1], [200, 1], [210, 3], [220, 5]]
-        hl: true
-      - label: testFailed|state bit 0
-        kind: bit
-        steps: [[0, 0], [220, 1]]
-      - label: FID_ACC
-        kind: bit
-        names: [inhibited, permitted]
-        steps: [[0, 1], [220, 0]]
-        hl: true
-    D:
-      type: fmchart
-      t: [0, 300]
-      ticks: [0, 100, 200, 300]
-      events:
-      - t: 50
-        label: 0x1A0 stops
-      - t: 55
-        label: < 9 V
-      - t: 75
-        label: EC active
-      - t: 155
-        label: 9 V back
-      - t: 175
-        label: EC passive
-      rows:
-      - label: Supply voltage (mV)
-        kind: analog
-        min: 8000
-        max: 13000
-        period: 1
-        tau: 2.5
-        noise: 100
-        levels: [[0, 12000], [50, 8500], [155, 12000]]
-        lines:
-        - v: 9000
-          label: 9000 (EC)
-      - label: Enable conditions
-        kind: num
-        min: 0
-        max: 3
-        steps: [[0, 3], [55, 2], [155, 3]]
-      - label: 0x1A0|error condition
-        kind: rx
-        period: 10
-        bad: [[50, 300]]
-        fault: timeout
-      - label: Debounce counter
-        kind: level
-        min: -5
-        max: 5
-        lines:
-        - v: 5
-          label: +5 FAILED
-        - v: -5
-          label: −5 PASSED
-        steps: [[0, -5], [160, -3], [170, -1], [180, 1], [190, 3], [200, 5]]
+        steps: [[0, -5], [60, -3], [70, -1], [180, 1], [190, 3], [200, 5]]
         hl: true
       - label: testFailed|state bit 0
         kind: bit
@@ -659,7 +651,7 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: A
-  reasoning: ['The EC needs 20 ms out of range: EC active (isActive 2) from 75 ms, so the checks at 60 and 70 ms still count and the counter is frozen at −1 until
-      175 ms (chart B keeps counting and fails at 100 ms; chart D switches the EC at once at 55 ms and 155 ms).', 'Frozen, not reset: counting goes on from −1 when
-      the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 220 ms).', 'The EC is passive
-      again 20 ms after the supply is back (175 ms), not at 155 ms.']
+  reasoning: ['The EC needs 20 ms out of range: EC active (isActive 2) from 75 ms, so the checks at 60 and 70 ms still count, then the counter is frozen at −1 (chart
+      B keeps counting and fails at 100 ms).', 'Frozen, not reset: counting goes on from −1 when the EC is passive again, 3 more failed checks give +5 at 680 ms,
+      FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 700 ms).', 'The EC is passive again only after 500 ms of stable supply (655 ms), not 20
+      ms after the supply is back (chart D, 175 ms).']

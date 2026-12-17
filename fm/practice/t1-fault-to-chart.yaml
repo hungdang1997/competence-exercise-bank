@@ -25,8 +25,9 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
+          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
+          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
           - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
@@ -192,11 +193,11 @@ variants:
   answer: B
   reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 0x1A0 stops (chart A counts in steps of 1, so it needs 10 checks).',
     'Healing 5 checks: 0x1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared and only then is the function permitted again
-      (chart D permits it at 200 ms, as soon as 0x1A0 is back, before PASSED).', 'FID_ACC is RE: the ACC function is permitted again at PASSED (chart C keeps it inhibited,
-      as an IR fault would).']
+      (chart D permits it at 200 ms, as soon as 0x1A0 is back, before PASSED).', 'The fault is reversible (RE): testFailed is cleared at PASSED, and the FID follows
+      testFailed, so the ACC function is permitted again at 250 ms (chart C keeps it inhibited although testFailed is 0).']
 - id: fm-topic-chart-2
   level: 3
-  title: Irreversible reaction
+  title: Irreversible fault
   learn_ref: fm/chain/fid#reversible
   spec_ref: AUTOSAR SWS FiM (training values)
   fault:
@@ -207,8 +208,9 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
+          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
+          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
           - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (IR), '-', '-']]
@@ -228,7 +230,7 @@ variants:
     - name: ECG_INTERNAL
       needs: [EC_SUPPLY_9V_16V]
   task: The restbus stops 0x1A0 at 50 ms and sends it again at 200 ms. The CAN signal IG goes off at 380 ms and on again at 420 ms; the supply stays normal. Which
-    reaction chart shows the ACC function correctly?
+    reaction chart shows what ECU A does?
   charts:
     A:
       type: fmchart
@@ -267,6 +269,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
+      - label: testFailed|state bit 0
+        kind: bit
+        steps: [[0, 0], [100, 1], [250, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -313,6 +318,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
+      - label: testFailed|state bit 0
+        kind: bit
+        steps: [[0, 0], [100, 1]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -359,6 +367,9 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
+      - label: testFailed|state bit 0
+        kind: bit
+        steps: [[0, 0], [100, 1], [420, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
@@ -405,10 +416,13 @@ variants:
           label: −5 PASSED
         steps: [[0, -5], [60, -3], [70, -1], [80, 1], [90, 3], [100, 5], [210, 3], [220, 1], [230, -1], [240, -3], [250, -5]]
         hl: true
+      - label: testFailed|state bit 0
+        kind: bit
+        steps: [[0, 0], [100, 1], [420, 1], [730, 0]]
       - label: FID_ACC
         kind: bit
         names: [inhibited, permitted]
-        steps: [[0, 1], [100, 0], [730, 1]]
+        steps: [[0, 1], [100, 0], [420, 0], [730, 1]]
         hl: true
       - label: IG|CAN signal
         kind: bit
@@ -420,10 +434,12 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: D
-  reasoning: ['FID_ACC is IR: at PASSED (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'IG on (420 ms) starts a new cycle, but the function
-      is not permitted yet (chart C): ECU A first needs a test report, and EC_IGNITION_ON unblocks fault entry only 300 ms after IG on.', 'At 720 ms the EC unblocks
-      fault entry, the first check at 730 ms passes: status bit 6 is 0 and testFailed is 0 (this cycle has a test result, and it passed), the function is permitted
-      again (chart B never permits it).']
+  reasoning: ['The fault is irreversible (IR): FAILED at 100 ms, status `0x2F`, ACC inhibited. The debounce counter reaches −5 at 250 ms, but the fault does not heal:
+      testFailed stays 1, status stays `0x2F`, and the FID follows testFailed, so ACC stays inhibited (chart A heals at −5 like a reversible fault).', 'IG on (420
+      ms) starts a new operation cycle: bit 6 set (no test result yet), bit 1 cleared, status `0x6D`. testFailed is still 1, so ACC is still inhibited (chart C heals
+      at IG on): ECU A first needs a passed test, and EC_IGNITION_ON unblocks fault entry only 300 ms after IG on.', 'At 720 ms the EC unblocks fault entry, the first
+      check at 730 ms passes: the first passed test in the new cycle clears bit 0 and bit 6 (both 0: this cycle has a test result, and it passed), status `0x2C`,
+      and the FID follows testFailed: ACC permitted at 730 ms (chart B never heals).']
 - id: fm-topic-chart-3
   level: 3
   title: Enable condition
@@ -437,8 +453,9 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID and its reaction: RE = reversible, IR = irreversible (permitted again only after the first passed
-          test in a later ignition cycle: status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
+          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
+          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
+          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
           - = not affected.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
             (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]

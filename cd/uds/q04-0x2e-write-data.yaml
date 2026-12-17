@@ -4,7 +4,7 @@ skill: uds/0x2E
 title: 0x2E WriteDataByIdentifier
 config:
   - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
-  - "0x2E supported in extendedDiagnosticSession only. F190 = VIN (17 bytes, needs security). 0100 = feature config (2 bytes, no security)."
+  - "0x2E supported in extendedDiagnosticSession only. 0xF190 = VIN (17 bytes, needs security). 0x0100 = feature config (2 bytes, no security)."
   - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
@@ -16,13 +16,13 @@ levels:
       - 1.230 7E8 03 6E F1 90
     question: What does this frame mean?
     options:
-      A: "Positive response: DID F190 was written"
-      B: "Request to write DID F190"
+      A: "Positive response: DID 0xF190 was written"
+      B: "Request to write DID 0xF190"
       C: "Positive response with the VIN value"
-      D: "Negative response for DID F190"
+      D: "Negative response for DID 0xF190"
     answer: A
     reasoning: >
-      0x6E = 0x2E + 0x40. The positive response echoes only the DID (F1 90), never the data.
+      0x6E = 0x2E + 0x40. The positive response echoes only the DID (0xF1 0x90), never the data.
 
   - level: 2
     id: cd-uds-0x2e-L2
@@ -35,7 +35,7 @@ levels:
       - 1.211 7E0 21 5A 5A 5A 31 4A 4B 31
       - 1.212 7E0 22 32 33 34 35 36 37 38
       - 1.224 7E8 03 6E F1 90
-    question: What does `30 00 00` from the ECU mean?
+    question: What does `0x30 0x00 0x00` from the ECU mean?
     options:
       A: "The ECU accepted the write"
       B: "Flow Control ContinueToSend, block size 0 (send all remaining frames), STmin 0 ms"
@@ -44,7 +44,7 @@ levels:
     answer: B
     reasoning: >
       0x3 in the high nibble = Flow Control, low nibble 0 = ContinueToSend. Block size 0 = no further
-      Flow Control needed. STmin 0 = no minimum gap. The write result comes later in 6E F1 90.
+      Flow Control needed. STmin 0 = no minimum gap. The write result comes later in 0x6E 0xF1 0x90.
 
   - level: 3
     id: cd-uds-0x2e-L3
@@ -64,7 +64,7 @@ levels:
       - 2.428 7E9 05 62 12 34 0A 1F
       - 2.461 7E8 03 7F 2E 33
     question: >
-      The tester writes the VIN to ECU A while it polls DID 1234 in ECU B. ECU A answers 61 ms after the
+      The tester writes the VIN to ECU A while it polls DID 0x1234 in ECU B. ECU A answers 61 ms after the
       tester's First Frame. Which statement is correct?
     options:
       A: "ECU A rejects the write because security is locked (NRC 0x33), and it answers in time: P2 runs from the last Consecutive Frame, 37 ms"
@@ -73,15 +73,15 @@ levels:
       D: "The ECU B frames between the Consecutive Frames corrupt the transfer, so ECU A rejects the write"
     answer: A
     reasoning: >
-      Walk the log. 2.000: the tester sends `10 03` to ECU A, ECU A answers `50 03`: extended, security
-      locked. 2.400: the tester sends First Frame `10 14` (20 bytes = `2E F1 90` + 17 VIN bytes). ECU A
-      answers Flow Control `30 00 0A`: send all, at least 10 ms between frames. The tester sends `21` at
-      2.414 and `22` at 2.424 (10 ms apart, STmin kept). The frames on 7E1 / 7E9 are a separate
+      Walk the log. 2.000: the tester sends `0x10 0x03` to ECU A, ECU A answers `0x50 0x03`: extended, security
+      locked. 2.400: the tester sends First Frame `0x10 0x14` (20 bytes = `0x2E 0xF1 0x90` + 17 VIN bytes). ECU A
+      answers Flow Control `0x30 0x00 0x0A`: send all, at least 10 ms between frames. The tester sends `0x21` at
+      2.414 and `0x22` at 2.424 (10 ms apart, STmin kept). The frames on 0x7E1 / 0x7E9 are a separate
       connection to ECU B and do not disturb ECU A's transfer. ECU A has the whole request only after the
       last Consecutive Frame at 2.424, so P2 starts there: 2.461 - 2.424 = 37 ms, below 50 ms. Measured from
       the First Frame it would look like 61 ms, which is the wrong start point. The checks of Figure 21
       pass for session, DID and length (FF says 20 bytes, the frames carry 20 bytes); the VIN is secured and
-      the tester never sent `27 01` / `27 02`, so ECU A answers `7F 2E 33`.
+      the tester never sent `0x27 0x01` / `0x27 0x02`, so ECU A answers `0x7F 0x2E 0x33`.
 
   - level: 4
     id: cd-uds-0x2e-L4
@@ -106,20 +106,20 @@ levels:
       - 10.917 7E8 ?? ?? ?? ??
     question: What are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`03 7F 2E 13`"
-      B: "`03 7F 2E 33`"
-      C: "`03 7F 2E 7F`"
-      D: "`03 6E F1 90`"
+      A: "`0x03 0x7F 0x2E 0x13`"
+      B: "`0x03 0x7F 0x2E 0x33`"
+      C: "`0x03 0x7F 0x2E 0x7F`"
+      D: "`0x03 0x6E 0xF1 0x90`"
     answer: C
     reasoning: >
-      Follow ECU A's state. 1.011: extended. 1.369: `67 02`, security unlocked. 1.712: the write of DID 0100
-      succeeds. 3.700 and 5.700: `3E 80` on 7DF restarts S3 in ECU A without a response. The next request
+      Follow ECU A's state. 1.011: extended. 1.369: `0x67 0x02`, security unlocked. 1.712: the write of DID 0x0100
+      succeeds. 3.700 and 5.700: `0x3E 0x80` on 0x7DF restarts S3 in ECU A without a response. The next request
       reaches ECU A at 10.900, 5.2 s after the last one: S3 (5 s) ran out at about 10.7 s, so ECU A is back
-      in defaultSession and security is locked again. Now look at the VIN write: First Frame `10 13` = 19
-      bytes = `2E F1 90` + only 16 VIN bytes. Three conditions fail at once: 0x2E is not supported in
+      in defaultSession and security is locked again. Now look at the VIN write: First Frame `0x10 0x13` = 19
+      bytes = `0x2E 0xF1 0x90` + only 16 VIN bytes. Three conditions fail at once: 0x2E is not supported in
       default (0x7F), the length is wrong (0x13) and the VIN is secured while locked (0x33). The general
       check "service supported in the active session" runs before any check of Figure 21, so ECU A answers
-      `03 7F 2E 7F`. 0x13 would win only in extended, and `6E F1 90` needs extended, unlocked and 17 bytes.
+      `0x03 0x7F 0x2E 0x7F`. 0x13 would win only in extended, and `0x6E 0xF1 0x90` needs extended, unlocked and 17 bytes.
 
   - level: 5
     id: cd-uds-0x2e-L5
@@ -150,17 +150,17 @@ levels:
       The test step "write the VIN into ECU A" fails with NRC 0x33, although the tester unlocked security
       at 0.869. What is the root cause?
     options:
-      A: "The tester sent the VIN write on 7E1, to ECU B; ECU B is in extended but was never unlocked"
-      B: "The `3E 80` at 2.500 locked security again in ECU A"
-      C: "The NRC 0x78 on the DID 0100 write cancelled the unlock in ECU A"
+      A: "The tester sent the VIN write on 0x7E1, to ECU B; ECU B is in extended but was never unlocked"
+      B: "The `0x3E 0x80` at 2.500 locked security again in ECU A"
+      C: "The NRC 0x78 on the DID 0x0100 write cancelled the unlock in ECU A"
       D: "S3 ran out before 3.000, so ECU A was back in default and locked"
     answer: A
     reasoning: >
-      Read the IDs, not only the bytes. 0.500: `10 03` on 7DF, both ECUs answer `50 03` (7E8 = ECU A,
-      7E9 = ECU B). 0.800 to 0.869: seed and key on 7E0 / 7E8, so only ECU A is unlocked. 1.100: the write of
-      DID 0100 to ECU A gets `7F 2E 78` (still working, 12 ms, within P2), then `6E 01 00` 198 ms later
-      (within P2*); a pending response changes nothing in the security state. 2.500: `3E 80` restarts S3
-      in both ECUs and does not touch security. 3.000: the VIN First Frame goes out on 7E1, and Flow Control
-      and the answer come from 7E9: the tester wrote to ECU B. ECU B is in extended (0x2E allowed, no 0x7F),
+      Read the IDs, not only the bytes. 0.500: `0x10 0x03` on 0x7DF, both ECUs answer `0x50 0x03` (0x7E8 = ECU A,
+      0x7E9 = ECU B). 0.800 to 0.869: seed and key on 0x7E0 / 0x7E8, so only ECU A is unlocked. 1.100: the write of
+      DID 0x0100 to ECU A gets `0x7F 0x2E 0x78` (still working, 12 ms, within P2), then `0x6E 0x01 0x00` 198 ms later
+      (within P2*); a pending response changes nothing in the security state. 2.500: `0x3E 0x80` restarts S3
+      in both ECUs and does not touch security. 3.000: the VIN First Frame goes out on 0x7E1, and Flow Control
+      and the answer come from 0x7E9: the tester wrote to ECU B. ECU B is in extended (0x2E allowed, no 0x7F),
       the length is right (20 bytes), but nobody unlocked ECU B, so ECU B answers 0x33. At 5.009 ECU A still
-      reports session 03, so ECU A never lost its session (no S3 timeout). Fix: send the write on 7E0.
+      reports session 0x03, so ECU A never lost its session (no S3 timeout). Fix: send the write on 0x7E0.

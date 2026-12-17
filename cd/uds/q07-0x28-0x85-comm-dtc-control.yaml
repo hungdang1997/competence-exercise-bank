@@ -63,23 +63,23 @@ levels:
       - 7.600 7DF 03 28 03 01
       - 7.609 7E8 02 68 03
     question: >
-      Only ECU A answers `85 02` and `28 03 01` on 7DF; ECU B stays silent. What is ECU B's state after
+      Only ECU A answers `0x85 0x02` and `0x28 0x03 0x01` on 0x7DF; ECU B stays silent. What is ECU B's state after
       7.609?
     options:
       A: "Default session: its S3 ran out at about 6.0 s, it refused both requests without an answer (NRC 0x7F is not sent to functional requests) and still sends normal messages and stores DTCs"
       B: "Extended session, normal messages and DTC setting off: positive responses to functional requests are never sent"
-      C: "Extended session: ECU B restarts its S3 on the `3E 80` frames to ECU A, but it accepts 0x28 and 0x85 only on 7E1"
-      D: "Default session since 1.012: `10 03` on 7DF changes the session of the first ECU that answers only"
+      C: "Extended session: ECU B restarts its S3 on the `0x3E 0x80` frames to ECU A, but it accepts 0x28 and 0x85 only on 0x7E1"
+      D: "Default session since 1.012: `0x10 0x03` on 0x7DF changes the session of the first ECU that answers only"
     answer: A
     reasoning: >
-      1.000: `10 03` on 7DF, both ECUs answer `50 03`. From 3.000 the tester sends `3E 80` on 7E0: only
-      ECU A restarts S3. ECU B's last request is the `10 03` at 1.000, so its S3 (5 s) runs out at about
+      1.000: `0x10 0x03` on 0x7DF, both ECUs answer `0x50 0x03`. From 3.000 the tester sends `0x3E 0x80` on 0x7E0: only
+      ECU A restarts S3. ECU B's last request is the `0x10 0x03` at 1.000, so its S3 (5 s) runs out at about
       6.0 s and ECU B falls back to defaultSession without a frame. 7.300 and 7.600: 0x85 and 0x28 are
-      supported in extended only. ECU A (extended) answers `C5 02` and `68 03`. ECU B (default) would answer
-      `7F 85 7F` and `7F 28 7F` to a physical request, but NRC 0x7F is suppressed for functional requests,
-      so ECU B sends nothing. A positive response would be sent (no suppress bit in `85 02` and `28 03 01`),
+      supported in extended only. ECU A (extended) answers `0xC5 0x02` and `0x68 0x03`. ECU B (default) would answer
+      `0x7F 0x85 0x7F` and `0x7F 0x28 0x7F` to a physical request, but NRC 0x7F is suppressed for functional requests,
+      so ECU B sends nothing. A positive response would be sent (no suppress bit in `0x85 0x02` and `0x28 0x03 0x01`),
       so silence here means refused. ECU B keeps sending its normal messages and keeps updating DTCs.
-      Fix: keep all ECUs alive with `3E 80` on 7DF.
+      Fix: keep all ECUs alive with `0x3E 0x80` on 0x7DF.
 
   - level: 4
     id: cd-uds-comm-L4
@@ -105,20 +105,20 @@ levels:
       - 4.809 7E8 ?? ?? ?? ??
     question: What are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`03 7F 28 7F`"
-      B: "`03 7F 28 33`"
-      C: "`03 7F 28 13`"
-      D: "`03 7F 28 12`"
+      A: "`0x03 0x7F 0x28 0x7F`"
+      B: "`0x03 0x7F 0x28 0x33`"
+      C: "`0x03 0x7F 0x28 0x13`"
+      D: "`0x03 0x7F 0x28 0x12`"
     answer: D
     reasoning: >
       Follow ECU A. 1.011 extended, 1.369 unlocked, 1.609 DTC setting off, 1.909 normal messages off.
-      3.900: `11 01`, ECU A answers `51 01` and restarts: defaultSession, security locked, normal messages
-      and DTC setting back on. 4.500: `10 03`, ECU A is in extended again (still locked). Now `28 06`:
+      3.900: `0x11 0x01`, ECU A answers `0x51 0x01` and restarts: defaultSession, security locked, normal messages
+      and DTC setting back on. 4.500: `0x10 0x03`, ECU A is in extended again (still locked). Now `0x28 0x06`:
       0x28 is supported in extended, so the session check passes (no 0x7F). 0x28 needs no security in this
       ECU, so the lock does not matter (no 0x33). The request has the minimum length for a service with a
       sub-function (SID + controlType), so the next check is the controlType: 0x06 is reserved, NRC 0x12.
       The missing communicationType (0x13) would be found only by the later length check of the service.
-      ECU A answers `03 7F 28 12`.
+      ECU A answers `0x03 0x7F 0x28 0x12`.
 
   - level: 5
     id: cd-uds-comm-L5
@@ -145,23 +145,23 @@ levels:
       - 11.009 7E8 07 59 02 FF C1 23 00 2E
     question: >
       The script was meant to switch DTC setting and normal messages off in all ECUs during the session.
-      Afterwards ECU A holds DTC C1 23 00 (lost communication with ECU B). What is the root cause?
+      Afterwards ECU A holds DTC 0xC1 0x23 0x00 (lost communication with ECU B). What is the root cause?
     options:
-      A: "The script went on after ECU A refused `10 83` with NRC 0x22: ECU A stayed in default and refused `85 82` and `28 83 01` without an answer"
-      B: "ECU B broke the suppress bit by sending `50 03` at 1.130, so the script could not trust ECU B's later silence"
-      C: "`3E 80` every 2 s is too slow; ECU A's S3 ran out and its DTC setting came back on"
-      D: "The functional `10 81` at 10.300 brought ECU A back to default before ECU B"
+      A: "The script went on after ECU A refused `0x10 0x83` with NRC 0x22: ECU A stayed in default and refused `0x85 0x82` and `0x28 0x83 0x01` without an answer"
+      B: "ECU B broke the suppress bit by sending `0x50 0x03` at 1.130, so the script could not trust ECU B's later silence"
+      C: "`0x3E 0x80` every 2 s is too slow; ECU A's S3 ran out and its DTC setting came back on"
+      D: "The functional `0x10 0x81` at 10.300 brought ECU A back to default before ECU B"
     answer: A
     reasoning: >
-      1.000: `10 83` on 7DF. ECU A answers `7F 10 22` (conditions not correct): NRC 0x22 is sent even to a
+      1.000: `0x10 0x83` on 0x7DF. ECU A answers `0x7F 0x10 0x22` (conditions not correct): NRC 0x22 is sent even to a
       functional request with the suppress bit, because the suppress bit hides only positive responses.
-      ECU B answers `78` and then `50 03`: after a 0x78 the final positive response must be sent even with
+      ECU B answers `0x78` and then `0x50 0x03`: after a 0x78 the final positive response must be sent even with
       the suppress bit, so ECU B is correct (B is wrong). From here ECU A is still in default. 1.400 and
-      1.700: `85 82` and `28 83 01` are supported in extended only. ECU B (extended) executes both without a
+      1.700: `0x85 0x82` and `0x28 0x83 0x01` are supported in extended only. ECU B (extended) executes both without a
       response. ECU A would answer NRC 0x7F, which is never sent to a functional request, so it stays
       silent and keeps DTC setting and normal messages on. ECU B now sends no normal messages, and ECU A,
-      still monitoring, stores C1 23 00. The `3E 80` gaps are 2.0 s (C is wrong: ECU A was never in
-      extended), and 10.009 shows ECU B still in extended. `10 81` at 10.300 is functional, so both ECUs
-      return together (D is wrong); 10.609 shows ECU A in default. At 11.009 the DTC reads 2E: confirmed and
+      still monitoring, stores 0xC1 0x23 0x00. The `0x3E 0x80` gaps are 2.0 s (C is wrong: ECU A was never in
+      extended), and 10.009 shows ECU B still in extended. `0x10 0x81` at 10.300 is functional, so both ECUs
+      return together (D is wrong); 10.609 shows ECU A in default. At 11.009 the DTC reads 0x2E: confirmed and
       failed this cycle, testFailed 0 because ECU B sends again. Fix: check every NRC, also on functional
       requests, and stop the sequence when an ECU refuses the session change.

@@ -4,8 +4,8 @@ skill: uds/0x31
 title: 0x31 RoutineControl
 config:
   - "Tester 0x7E0, ECU 0x7E8, padding 0xCC, P2 = 50 ms, P2* = 5000 ms."
-  - "RID 0203 = self-test (extended, no security); result byte 00 passed, 01 failed, 02 running."
-  - "RID 0301 = calibration reset (extended, secured). RID FF00 = erase memory (programming session); status byte 00 OK, 01 failed."
+  - "RID 0x0203 = self-test (extended, no security); result byte 0x00 passed, 0x01 failed, 0x02 running."
+  - "RID 0x0301 = calibration reset (extended, secured). RID 0xFF00 = erase memory (programming session); status byte 0x00 OK, 0x01 failed."
   - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
@@ -23,7 +23,7 @@ levels:
       D: "Negative response for routine 0x0203"
     answer: A
     reasoning: >
-      0x71 = 0x31 + 0x40. Sub-function 0x01 = startRoutine, then RID 02 03. Starting tells nothing about
+      0x71 = 0x31 + 0x40. Sub-function 0x01 = startRoutine, then RID 0x02 0x03. Starting tells nothing about
       the result; use requestRoutineResults (0x03).
 
   - level: 2
@@ -40,14 +40,14 @@ levels:
       - 3.630 7E8 05 71 03 02 03 01
     question: What is the result of the self-test?
     options:
-      A: "Failed (result byte 01)"
+      A: "Failed (result byte 0x01)"
       B: "Passed, because the response is positive"
       C: "Still running"
       D: "Unknown, 0x03 is the routine ID"
     answer: A
     reasoning: >
-      71 03 02 03 = positive response to requestRoutineResults for RID 0203. The positive response only
-      means the request was handled; the result is in the data: 01 = failed.
+      0x71 0x03 0x02 0x03 = positive response to requestRoutineResults for RID 0x0203. The positive response only
+      means the request was handled; the result is in the data: 0x01 = failed.
 
   - level: 3
     id: cd-uds-0x31-L3
@@ -73,22 +73,22 @@ levels:
       - 9.345 7E8 03 7F 31 78
       - 10.107 7E8 04 71 01 03 01
     question: >
-      The tester starts the calibration reset (RID 0301) on ECU A while it keeps ECU B alive. Which timing
+      The tester starts the calibration reset (RID 0x0301) on ECU A while it keeps ECU B alive. Which timing
       requirement does ECU A break?
     options:
-      A: "P2: ECU A sent the first `7F 31 78` 45 ms after the request"
-      B: "P2*: ECU A sent the third `7F 31 78` 5.100 s after the second one, more than P2* = 5000 ms"
+      A: "P2: ECU A sent the first `0x7F 0x31 0x78` 45 ms after the request"
+      B: "P2*: ECU A sent the third `0x7F 0x31 0x78` 5.100 s after the second one, more than P2* = 5000 ms"
       C: "S3: ECU A got no request for more than 5 s, so it should have left extendedDiagnosticSession"
-      D: "P2: ECU A sent the final `71 01 03 01` 762 ms after the last `78`, more than P2 = 50 ms"
+      D: "P2: ECU A sent the final `0x71 0x01 0x03 0x01` 762 ms after the last `0x78`, more than P2 = 50 ms"
     answer: B
     reasoning: >
-      Pick out ECU A's frames (7E0 / 7E8); the 7E1 / 7E9 rows are ECU B. The request `31 01 03 01` comes at 1.700.
-      ECU A must answer within P2 = 50 ms: `7F 31 78` at 1.745 is 45 ms, in time (A is wrong). After a `78` the
-      tester waits P2* = 5000 ms for the next answer, and every `78` restarts that wait. Measure the gaps:
+      Pick out ECU A's frames (0x7E0 / 0x7E8); the 0x7E1 / 0x7E9 rows are ECU B. The request `0x31 0x01 0x03 0x01` comes at 1.700.
+      ECU A must answer within P2 = 50 ms: `0x7F 0x31 0x78` at 1.745 is 45 ms, in time (A is wrong). After a `0x78` the
+      tester waits P2* = 5000 ms for the next answer, and every `0x78` restarts that wait. Measure the gaps:
       1.745 to 4.245 = 2.500 s (fine), 4.245 to 9.345 = 5.100 s (too late: the tester has already timed out),
-      9.345 to 10.107 = 0.762 s (fine, because P2* and not P2 applies after a `78`, so D is wrong).
+      9.345 to 10.107 = 0.762 s (fine, because P2* and not P2 applies after a `0x78`, so D is wrong).
       S3 does not run while ECU A is still working on a request; it starts again after the final answer, so C is
-      wrong. ECU A breaks P2*: it must send the next `78` before 5000 ms have passed.
+      wrong. ECU A breaks P2*: it must send the next `0x78` before 5000 ms have passed.
 
   - level: 4
     id: cd-uds-0x31-L4
@@ -113,22 +113,22 @@ levels:
       - 4.800 7E0 04 31 03 03 01
       - 4.810 7E8 ?? ?? ?? ??
     question: >
-      RID 0301 supports startRoutine and requestRoutineResults. The tester runs the self-test, sends `10 03` again,
-      and then asks for the results of the calibration reset (RID 0301), which it never started. What does ECU A answer?
+      RID 0x0301 supports startRoutine and requestRoutineResults. The tester runs the self-test, sends `0x10 0x03` again,
+      and then asks for the results of the calibration reset (RID 0x0301), which it never started. What does ECU A answer?
     options:
-      A: "`03 7F 31 24`"
-      B: "`03 7F 31 7F`"
-      C: "`05 71 03 03 01 02`"
-      D: "`03 7F 31 33`"
+      A: "`0x03 0x7F 0x31 0x24`"
+      B: "`0x03 0x7F 0x31 0x7F`"
+      C: "`0x05 0x71 0x03 0x03 0x01 0x02`"
+      D: "`0x03 0x7F 0x31 0x33`"
     answer: D
     reasoning: >
-      Follow ECU A's state. 1.369: level 01 unlocked. 1.610 to 3.910: the self-test (RID 0203, no security)
-      starts, reports `02` running, then `00` passed. 4.511: ECU A accepts `10 03`; an accepted session change,
-      even into extended again, locks security. At 4.800 the tester asks for the results of RID 0301: the
-      session is extended (0x31 allowed, no `7F`), the length is right and RID 0301 exists (no `13`, no `31`).
-      Two checks fail: RID 0301 is secured and security is locked (`33`), and the routine was never started, so
-      no results exist (`24`). ECU A checks security right after the RID and long before the sequence, so it
-      answers `03 7F 31 33`.
+      Follow ECU A's state. 1.369: level 0x01 unlocked. 1.610 to 3.910: the self-test (RID 0x0203, no security)
+      starts, reports `0x02` running, then `0x00` passed. 4.511: ECU A accepts `0x10 0x03`; an accepted session change,
+      even into extended again, locks security. At 4.800 the tester asks for the results of RID 0x0301: the
+      session is extended (0x31 allowed, no `0x7F`), the length is right and RID 0x0301 exists (no `0x13`, no `0x31`).
+      Two checks fail: RID 0x0301 is secured and security is locked (`0x33`), and the routine was never started, so
+      no results exist (`0x24`). ECU A checks security right after the RID and long before the sequence, so it
+      answers `0x03 0x7F 0x31 0x33`.
 
   - level: 5
     id: cd-uds-0x31-L5
@@ -160,20 +160,20 @@ levels:
       - 9.200 7E0 04 31 03 03 01
       - 9.210 7E8 03 7F 31 24
     question: >
-      The test script wants the result of the calibration reset (RID 0301). It ends with `7F 31 24`.
+      The test script wants the result of the calibration reset (RID 0x0301). It ends with `0x7F 0x31 0x24`.
       Which tester step is wrong?
     options:
-      A: "`11 81` at 6.500: the hard reset (answer suppressed) cleared the session, the unlock and the routine result before the tester read the result"
-      B: "The results request at 8.000 came too late: S3 ran out after 6.210 because the tester sent no `3E 00`"
-      C: "None: the two `7F 31 78` mean the calibration reset failed, so ECU A has no result to give"
-      D: "The key at 8.960 was wrong, so ECU A refuses the results with `24`"
+      A: "`0x11 0x81` at 6.500: the hard reset (answer suppressed) cleared the session, the unlock and the routine result before the tester read the result"
+      B: "The results request at 8.000 came too late: S3 ran out after 6.210 because the tester sent no `0x3E 0x00`"
+      C: "None: the two `0x7F 0x31 0x78` mean the calibration reset failed, so ECU A has no result to give"
+      D: "The key at 8.960 was wrong, so ECU A refuses the results with `0x24`"
     answer: A
     reasoning: >
-      Walk the log. 1.369: ECU A unlocks level 01. 1.640 and 4.640: `7F 31 78` only means "wait"; 6.210:
-      `71 01 03 01`, the routine was started (C is wrong). At 6.500 the tester sends `11 81`: hardReset with the
+      Walk the log. 1.369: ECU A unlocks level 0x01. 1.640 and 4.640: `0x7F 0x31 0x78` only means "wait"; 6.210:
+      `0x71 0x01 0x03 0x01`, the routine was started (C is wrong). At 6.500 the tester sends `0x11 0x81`: hardReset with the
       suppress bit, so ECU A resets without an answer. After the reset ECU A runs in defaultSession, locked,
-      with no routine state. Each answer that follows proves it: 8.010 `7F 31 7F` (0x31 not allowed in default),
-      8.610 `7F 31 33` (extended again, but locked), 9.210 `7F 31 24` (unlocked, but RID 0301 was never started
+      with no routine state. Each answer that follows proves it: 8.010 `0x7F 0x31 0x7F` (0x31 not allowed in default),
+      8.610 `0x7F 0x31 0x33` (extended again, but locked), 9.210 `0x7F 0x31 0x24` (unlocked, but RID 0x0301 was never started
       since the reset, so no result exists). B is wrong: only 1.79 s passed between 6.210 and 8.000, under
-      S3 = 5 s, and an S3 timeout would not explain the `24`. D is wrong: `67 02` at 8.969 means the key was
+      S3 = 5 s, and an S3 timeout would not explain the `0x24`. D is wrong: `0x67 0x02` at 8.969 means the key was
       accepted. The reset belongs after the results request, not before it.

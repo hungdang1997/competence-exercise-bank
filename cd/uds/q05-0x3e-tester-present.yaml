@@ -4,7 +4,7 @@ skill: uds/0x3E
 title: 0x3E TesterPresent
 config:
   - "Tester 0x7E0, ECU 0x7E8, functional 0x7DF, padding 0xCC, S3 = 5 s."
-  - "DID 0100 (2 bytes) is writable in extendedDiagnosticSession; 0x2E is not supported in defaultSession."
+  - "DID 0x0100 (2 bytes) is writable in extendedDiagnosticSession; 0x2E is not supported in defaultSession."
   - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
@@ -35,12 +35,12 @@ levels:
       - 3.218 7DF 02 3E 80
       - 5.219 7DF 02 3E 80
       - 7.220 7DF 02 3E 80
-    question: Why are there no responses to `3E 80`, and why is it sent on 0x7DF?
+    question: Why are there no responses to `0x3E 0x80`, and why is it sent on 0x7DF?
     options:
       A: "Suppress bit set, so no response; functional ID keeps the sessions of all ECUs alive at once"
       B: "The ECU is not in a session that supports 0x3E"
       C: "0x7DF is a broadcast that ECUs never answer"
-      D: "The ECU only answers 3E 00 on 0x7E0"
+      D: "The ECU only answers 0x3E 0x00 on 0x7E0"
     answer: A
     reasoning: >
       0x80 = 0x00 + suppress bit. The ECU restarts S3 but sends nothing. Sending it functionally keeps
@@ -65,21 +65,21 @@ levels:
       - 10.500 7E1 03 22 F1 86
       - 10.509 7E9 04 62 F1 86 ??
     question: >
-      After 3.000 the tester script sends TesterPresent every 2 s, but on 7E0. Which session does ECU B
+      After 3.000 the tester script sends TesterPresent every 2 s, but on 0x7E0. Which session does ECU B
       report at 10.509, and why?
     options:
-      A: "`01` default: the last request ECU B received was `3E 80` at 3.000, so its S3 ran out at about 8.0 s"
-      B: "`03` extended: a TesterPresent every 2 s keeps every ECU on the bus in its session"
-      C: "`01` default: S3 counts from the `10 03` at 1.000 and a suppressed `3E 80` does not restart it, so ECU B dropped at about 6.0 s"
-      D: "`03` extended: ECU B sees the `3E 00` frames on the bus and restarts its S3 on each of them"
+      A: "`0x01` default: the last request ECU B received was `0x3E 0x80` at 3.000, so its S3 ran out at about 8.0 s"
+      B: "`0x03` extended: a TesterPresent every 2 s keeps every ECU on the bus in its session"
+      C: "`0x01` default: S3 counts from the `0x10 0x03` at 1.000 and a suppressed `0x3E 0x80` does not restart it, so ECU B dropped at about 6.0 s"
+      D: "`0x03` extended: ECU B sees the `0x3E 0x00` frames on the bus and restarts its S3 on each of them"
     answer: A
     reasoning: >
-      1.000: `10 03` on 7DF, both ECUs answer `50 03`. 3.000: `3E 80` on 7DF reaches both ECUs and restarts
-      S3 in both; the suppress bit only hides the response. From 5.000 the tester sends `3E 00` on 7E0:
-      only ECU A is addressed (it answers `7E 00` each time). ECU B receives 7E0 frames on the bus but
-      ignores them, because 7E0 is not its request ID. ECU B's last request is therefore at 3.000, and
+      1.000: `0x10 0x03` on 0x7DF, both ECUs answer `0x50 0x03`. 3.000: `0x3E 0x80` on 0x7DF reaches both ECUs and restarts
+      S3 in both; the suppress bit only hides the response. From 5.000 the tester sends `0x3E 0x00` on 0x7E0:
+      only ECU A is addressed (it answers `0x7E 0x00` each time). ECU B receives 0x7E0 frames on the bus but
+      ignores them, because 0x7E0 is not its request ID. ECU B's last request is therefore at 3.000, and
       3.000 + 5 s = 8.0 s: ECU B falls back to defaultSession without sending anything. At 10.500 the read
-      of F186 shows it: ECU B answers `62 F1 86 01`. Fix: send TesterPresent on 7DF (`3E 80`) to keep both
+      of 0xF186 shows it: ECU B answers `0x62 0xF1 0x86 0x01`. Fix: send TesterPresent on 0x7DF (`0x3E 0x80`) to keep both
       ECUs alive.
 
   - level: 4
@@ -102,21 +102,21 @@ levels:
       - 11.209 7E8 ?? ?? ?? ??
     question: What are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`03 7F 3E 13`"
-      B: "`03 7F 3E 7F`"
-      C: "`03 7F 3E 12`"
-      D: "`03 7F 3E 7E`"
+      A: "`0x03 0x7F 0x3E 0x13`"
+      B: "`0x03 0x7F 0x3E 0x7F`"
+      C: "`0x03 0x7F 0x3E 0x12`"
+      D: "`0x03 0x7F 0x3E 0x7E`"
     answer: C
     reasoning: >
-      Follow ECU A. 1.011 extended, 1.369 unlocked, 3.360 and 5.360 `3E 80` restart S3, 5.712 the write of
-      DID 0100 succeeds. The next request comes at 11.200, 5.5 s after 5.700: S3 ran out at about 10.7 s,
+      Follow ECU A. 1.011 extended, 1.369 unlocked, 3.360 and 5.360 `0x3E 0x80` restart S3, 5.712 the write of
+      DID 0x0100 succeeds. The next request comes at 11.200, 5.5 s after 5.700: S3 ran out at about 10.7 s,
       so ECU A is in defaultSession and locked. That does not matter for TesterPresent: 0x3E is supported in
       every session, so there is no 0x7F, and its only sub-function 0x00 is supported in every session, so
-      0x7E cannot appear. Now the request `3E 81 00`: sub-function 0x01 (0x81 = 0x01 + suppress bit) does not
+      0x7E cannot appear. Now the request `0x3E 0x81 0x00`: sub-function 0x01 (0x81 = 0x01 + suppress bit) does not
       exist, and the request has one byte too many. The minimum length (SID + sub-function) is present, so
       the sub-function check comes next and fails first: NRC 0x12. The total length check (0x13) would come
       after it. The suppress bit hides only positive responses, and the request is physical, so ECU A sends
-      `03 7F 3E 12`.
+      `0x03 0x7F 0x3E 0x12`.
 
   - level: 5
     id: cd-uds-0x3e-L5
@@ -147,21 +147,21 @@ levels:
       - 8.006 7E0 22 32 33 34 35 36 37 38
       - 8.017 7E8 03 7F 2E 7F
     question: >
-      The script keeps both ECUs alive with `3E 80` on 7DF every 2 s, yet the VIN write to ECU A at 8.000
-      gets `7F 2E 7F`. Which tester step is wrong?
+      The script keeps both ECUs alive with `0x3E 0x80` on 0x7DF every 2 s, yet the VIN write to ECU A at 8.000
+      gets `0x7F 0x2E 0x7F`. Which tester step is wrong?
     options:
-      A: "After `11 01` the script goes on with TesterPresent only; ECU A restarted in default and locked, so the script must send `10 03` and unlock again"
+      A: "After `0x11 0x01` the script goes on with TesterPresent only; ECU A restarted in default and locked, so the script must send `0x10 0x03` and unlock again"
       B: "The script sends TesterPresent too rarely; one gap is longer than S3"
-      C: "The script uses `3E 80`; with the suppress bit set, ECU A does not restart S3, so it must use `3E 00`"
+      C: "The script uses `0x3E 0x80`; with the suppress bit set, ECU A does not restart S3, so it must use `0x3E 0x00`"
       D: "The script sends the next request too soon after the NRC 0x78; ECU A was still busy and dropped its session"
     answer: A
     reasoning: >
-      Walk the log. 1.000: both ECUs go to extended. 1.369: ECU A is unlocked. 1.612 / 1.850: the 0100 write
-      answers `78` first (12 ms, within P2), then `6E 01 00` (within P2*): normal, and the 0x11 request
-      comes only after the final answer. 2.000: the script sends `11 01`, ECU A answers `51 01` and then
-      restarts. An ECU always starts in defaultSession with security locked. The `3E 80` frames at 3.600,
+      Walk the log. 1.000: both ECUs go to extended. 1.369: ECU A is unlocked. 1.612 / 1.850: the 0x0100 write
+      answers `0x78` first (12 ms, within P2), then `0x6E 0x01 0x00` (within P2*): normal, and the 0x11 request
+      comes only after the final answer. 2.000: the script sends `0x11 0x01`, ECU A answers `0x51 0x01` and then
+      restarts. An ECU always starts in defaultSession with security locked. The `0x3E 0x80` frames at 3.600,
       5.600 and 7.600 are 2.0 s apart, well inside S3, and the suppress bit does not stop the S3 restart;
       ECU B stays in extended. But TesterPresent only keeps the session the ECU is in; it cannot bring ECU A
       back to extended. At 8.000 ECU A is in default, so the VIN write fails the first general check:
-      `7F 2E 7F` (0x33 for the lock would come only later). Fix: after the reset, send `10 03` and
-      `27 01` / `27 02` to ECU A again before the write.
+      `0x7F 0x2E 0x7F` (0x33 for the lock would come only later). Fix: after the reset, send `0x10 0x03` and
+      `0x27 0x01` / `0x27 0x02` to ECU A again before the write.

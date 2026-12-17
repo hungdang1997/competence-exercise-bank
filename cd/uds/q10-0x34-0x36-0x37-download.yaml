@@ -44,14 +44,14 @@ levels:
       - 1.611 7E8 01 77
     question: Why does the tester put exactly 16 data bytes into the TransferData request?
     options:
-      A: "maxNumberOfBlockLength 0x0012 = 18 bytes for the whole request: 36 + counter + 16 data; the download size is also 16"
+      A: "maxNumberOfBlockLength 0x0012 = 18 bytes for the whole request: 0x36 + counter + 16 data; the download size is also 16"
       B: "CAN-TP limits a message to 16 bytes"
-      C: "The block sequence counter 01 means one block of 16 bytes"
+      C: "The block sequence counter 0x01 means one block of 16 bytes"
       D: "0x10 in the first frame means 16 bytes"
     answer: A
     reasoning: >
-      34 00 44: address 0x00080000, size 0x00000010 (16 bytes). 74 20 00 12: max 18 bytes per 0x36 request,
-      SID and counter included, so 16 data bytes. One block covers the download, then 37 / 77 closes it.
+      0x34 0x00 0x44: address 0x00080000, size 0x00000010 (16 bytes). 0x74 0x20 0x00 0x12: max 18 bytes per 0x36 request,
+      SID and counter included, so 16 data bytes. One block covers the download, then 0x37 / 0x77 closes it.
 
   - level: 3
     id: cd-uds-download-L3
@@ -80,21 +80,21 @@ levels:
       - 5.305 7E0 21 C4 C5 C6 C7 C8 C9 CA
       - 5.306 7E0 22 CB CC CD CE CF
       - 5.318 7E8 03 7F 36 71
-    question: Why does ECU A reject block 03 with `7F 36 71`?
+    question: Why does ECU A reject block 0x03 with `0x7F 0x36 0x71`?
     options:
-      A: "ECU A paused the transfer (transferDataSuspended); the tester must send block 03 again"
-      B: "Block 03 is longer than maxNumberOfBlockLength"
-      C: "The counter after 02 must be 00, not 03"
-      D: "ECU A already holds 32 of the 36 bytes announced in `34` (memorySize 0x24); block 03 brings 16 more, but only 4 fit"
+      A: "ECU A paused the transfer (transferDataSuspended); the tester must send block 0x03 again"
+      B: "Block 0x03 is longer than maxNumberOfBlockLength"
+      C: "The counter after 0x02 must be 0x00, not 0x03"
+      D: "ECU A already holds 32 of the 36 bytes announced in `0x34` (memorySize 0x24); block 0x03 brings 16 more, but only 4 fit"
     answer: D
     reasoning: >
-      Read the `34` across its two frames: `34 00 44`, address `00 08 00 00`, memorySize `00 00 00 24` = 36 bytes.
-      ECU A answers `74 20 00 12`: each `36` may be 18 bytes in all, so 16 data bytes. Count the data in ECU A's
-      blocks (skip ECU B's `3E` / `7E` on 7E1 / 7E9): each First Frame says 0x12 = 18 bytes = `36` + counter +
-      16 data. Block 01 brings bytes 1-16, block 02 bytes 17-32. Block 03 carries 16 more, but only 36 - 32 = 4 are
-      left, so the amount of data does not fit memorySize: `7F 36 71`. Despite its name, `71` does not mean the
-      ECU paused (A). Block 03 is exactly 18 bytes (B), and 03 is the right counter after 02 (C). The tester must
-      send a last block of 4 data bytes: `36 03` + 4 bytes.
+      Read the `0x34` across its two frames: `0x34 0x00 0x44`, address `0x00 0x08 0x00 0x00`, memorySize `0x00 0x00 0x00 0x24` = 36 bytes.
+      ECU A answers `0x74 0x20 0x00 0x12`: each `0x36` may be 18 bytes in all, so 16 data bytes. Count the data in ECU A's
+      blocks (skip ECU B's `0x3E` / `0x7E` on 0x7E1 / 0x7E9): each First Frame says 0x12 = 18 bytes = `0x36` + counter +
+      16 data. Block 0x01 brings bytes 1-16, block 0x02 bytes 17-32. Block 0x03 carries 16 more, but only 36 - 32 = 4 are
+      left, so the amount of data does not fit memorySize: `0x7F 0x36 0x71`. Despite its name, `0x71` does not mean the
+      ECU paused (A). Block 0x03 is exactly 18 bytes (B), and 0x03 is the right counter after 0x02 (C). The tester must
+      send a last block of 4 data bytes: `0x36 0x03` + 4 bytes.
 
   - level: 4
     id: cd-uds-download-L4
@@ -139,22 +139,22 @@ levels:
       - 5.106 7E0 22 CB CC CD CE CF
       - 5.118 7E8 ?? ?? ?? ??
     question: >
-      The flash script enters programmingSession, unlocks level 11 at the second try, erases, downloads and
-      closes the download. Then it sends one more block 03. What does ECU A answer?
+      The flash script enters programmingSession, unlocks level 0x11 at the second try, erases, downloads and
+      closes the download. Then it sends one more block 0x03. What does ECU A answer?
     options:
-      A: "`02 76 03`"
-      B: "`03 7F 36 73`"
-      C: "`03 7F 36 71`"
-      D: "`03 7F 36 24`"
+      A: "`0x02 0x76 0x03`"
+      B: "`0x03 0x7F 0x36 0x73`"
+      C: "`0x03 0x7F 0x36 0x71`"
+      D: "`0x03 0x7F 0x36 0x24`"
     answer: D
     reasoning: >
-      Follow ECU A's state. 0.890: programmingSession (after one `78`). 1.069: wrong key 1, `7F 27 35`, attempt
-      counter 1, below the limit, so no delay. 1.369: level 11 unlocked. 4.380: the erase ends with status `00`, OK.
-      4.616: download open, memorySize `00 00 00 20` = 32 bytes, 18 bytes per `36` (16 data). 4.718 and 4.818:
-      blocks 01 and 02 bring all 32 bytes. 4.909: `77`, the download is closed; no `34` is active any more.
-      At 5.100 block 03 would be the next counter (no `73`) and would exceed memorySize (`71`), but both checks
+      Follow ECU A's state. 0.890: programmingSession (after one `0x78`). 1.069: wrong key 1, `0x7F 0x27 0x35`, attempt
+      counter 1, below the limit, so no delay. 1.369: level 0x11 unlocked. 4.380: the erase ends with status `0x00`, OK.
+      4.616: download open, memorySize `0x00 0x00 0x00 0x20` = 32 bytes, 18 bytes per `0x36` (16 data). 4.718 and 4.818:
+      blocks 0x01 and 0x02 bring all 32 bytes. 4.909: `0x77`, the download is closed; no `0x34` is active any more.
+      At 5.100 block 0x03 would be the next counter (no `0x73`) and would exceed memorySize (`0x71`), but both checks
       need an open download. The first failed check is that no download is active: requestSequenceError,
-      `03 7F 36 24`. ECU A cannot answer `76 03` without an open download.
+      `0x03 0x7F 0x36 0x24`. ECU A cannot answer `0x76 0x03` without an open download.
 
   - level: 5
     id: cd-uds-download-L5
@@ -189,21 +189,21 @@ levels:
       - 6.450 7E0 01 37
       - 6.459 7E8 03 7F 37 24
     question: >
-      A new flash tool reports "no response to TransferData block 01" and closes the download. With small test
-      files (one `36` of 18 bytes) the same tool works. What is the root cause?
+      A new flash tool reports "no response to TransferData block 0x01" and closes the download. With small test
+      files (one `0x36` of 18 bytes) the same tool works. What is the root cause?
     options:
-      A: "The blockSequenceCounter of the first block must be 00, not 01"
-      B: "The tester's CAN-TP counts the Consecutive Frame number F, then 1 instead of 0; ECU A's CAN-TP aborts the reception at 6.230, so no `36` reaches ECU A's UDS layer and ECU A sends no answer"
+      A: "The blockSequenceCounter of the first block must be 0x00, not 0x01"
+      B: "The tester's CAN-TP counts the Consecutive Frame number F, then 1 instead of 0; ECU A's CAN-TP aborts the reception at 6.230, so no `0x36` reaches ECU A's UDS layer and ECU A sends no answer"
       C: "The block of 128 data bytes is longer than maxNumberOfBlockLength 0x0082"
       D: "ECU A needs longer than P2 to write the block and the tester does not wait for P2*"
     answer: B
     reasoning: >
       ECU A opens the download at 6.016: memorySize 0x400 = 1024 bytes, maxNumberOfBlockLength 0x0082 = 130 bytes
-      per `36` (`36` + counter + 128 data). The First Frame at 6.210 announces 0x082 = 130 bytes, exactly the limit
-      (C is wrong), and the counter 01 is right for the first block after `34` (A is wrong; a wrong counter would
-      give `7F 36 73`, not silence). Now check the Consecutive Frame numbers: `21` to `2F` (6.215 to 6.229), then
-      the next one must be `20`, because the number counts 1 to F, then 0. The tester sends `21` at 6.230. ECU A's
+      per `0x36` (`0x36` + counter + 128 data). The First Frame at 6.210 announces 0x082 = 130 bytes, exactly the limit
+      (C is wrong), and the counter 0x01 is right for the first block after `0x34` (A is wrong; a wrong counter would
+      give `0x7F 0x36 0x73`, not silence). Now check the Consecutive Frame numbers: `0x21` to `0x2F` (6.215 to 6.229), then
+      the next one must be `0x20`, because the number counts 1 to F, then 0. The tester sends `0x21` at 6.230. ECU A's
       CAN-TP sees a wrong sequence number and aborts the reception; the frames at 6.230 to 6.232 are ignored and
-      no `36` reaches the UDS layer, so ECU A sends nothing: no `76`, no NRC and no `7F 36 78` (D is wrong: a slow
-      ECU answers `78` within P2). The `7F 37 24` at 6.459 confirms that ECU A received no data. Small files need
-      fewer than 16 Consecutive Frames per `36`, so they never reach the wrap.
+      no `0x36` reaches the UDS layer, so ECU A sends nothing: no `0x76`, no NRC and no `0x7F 0x36 0x78` (D is wrong: a slow
+      ECU answers `0x78` within P2). The `0x7F 0x37 0x24` at 6.459 confirms that ECU A received no data. Small files need
+      fewer than 16 Consecutive Frames per `0x36`, so they never reach the wrap.

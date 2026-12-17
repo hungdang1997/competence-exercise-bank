@@ -6,7 +6,7 @@ track: FM
 skill: fm/topic-chart
 scoring: topic
 title: Predict ECU A's reaction from the fault list
-config: ['ECU A checks 1A0 every 10 ms. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 = PASSED after 5 good checks in a row. The debounce counter
+config: ['ECU A checks 0x1A0 every 10 ms. Debounce 5 = FAILED after 5 failed checks in a row; Healing 5 = PASSED after 5 good checks in a row. The debounce counter
     jumps to 0 when the direction changes: the first failed check gives +1, the first good check gives −1.', 'Enable conditions are one decimal value, one bit per
     condition: bit 0 = EC_SUPPLY_9V_16V, bit 1 = EC_IGNITION_ON (XCP variable _Dem_EnCoAllStates._isActive; bit 0 clears when the supply voltage _AdcPhy_data_au16._0_
     is below 9000 mV). While a needed bit is clear, ECU A freezes the counter. At the start of an ignition cycle the counter starts again from 0.']
@@ -23,11 +23,11 @@ variants:
       groups: [['', 14], [FID, 2]]
       head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
         Debounce, Healing, FID_ACC, FID_LKA]
-      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`0xC10187`', '2', ECU_B_1A0, '-', 0x1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
           counter, 5 checks, 5 checks, RE, N/A]]
       notes: ['[[Enable condition group]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).', '[[Debounce]] / [[Healing]]: failed / good checks
           in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.']
-  task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The supply stays at 12 V. Which reaction chart shows what ECU A does?
+  task: The restbus stops 0x1A0 at 50 ms and sends it again at 200 ms. The supply stays at 12 V. Which reaction chart shows what ECU A does?
   charts:
     A:
       type: fmchart
@@ -35,11 +35,11 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
@@ -58,7 +58,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [150, 2F], [300, 2E]]
+        steps: [[0, '0x00'], [150, '0x2F'], [300, '0x2E']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -70,11 +70,11 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
@@ -92,7 +92,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [100, 2F], [250, 2E]]
+        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -104,11 +104,11 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
@@ -126,7 +126,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [100, 2F], [250, 2E]]
+        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x2E']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -138,11 +138,11 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
@@ -160,7 +160,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [100, 2F], [250, '00']]
+        steps: [[0, '0x00'], [100, '0x2F'], [250, '0x00']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -172,8 +172,8 @@ variants:
     C: Reaction chart C
     D: Reaction chart D
   answer: B
-  reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 1A0 stops (chart A counts all the way up from −5, which takes 10 checks).',
-    'Healing 5 checks: 1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared, the DTC stays stored as passive `2E` (chart
+  reasoning: ['Debounce 5 checks: 5 failed checks in a row, so FAILED at 100 ms, 50 ms after 0x1A0 stops (chart A counts all the way up from −5, which takes 10 checks).',
+    'Healing 5 checks: 0x1A0 is back at 200 ms, 5 good checks later (250 ms) the event is PASSED. testFailed is cleared, the DTC stays stored as passive `0x2E` (chart
       D wrongly deletes it).', 'FID_ACC is RE: the ACC function is permitted again at PASSED (chart C keeps it inhibited, as an IR fault would).']
 - id: fm-topic-chart-2
   level: 3
@@ -187,11 +187,11 @@ variants:
       groups: [['', 14], [FID, 2]]
       head: [Fault, UniqueID, CycleTime, DTC name, DTC code, DTC priority, Message name, Signal name, Monitor logic, Fault type, Enable condition group, Monitor unit,
         Debounce, Healing, FID_ACC, FID_LKA]
-      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`C10187`', '2', ECU_B_1A0, '-', 1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
+      rows: [[FAULT_ECU_B_1A0_TIMEOUT, F001, 10 ms, DTC_ECU_B_LOST_COMM, '`0xC10187`', '2', ECU_B_1A0, '-', 0x1A0 not received at the 10 ms check, recoverable, EC_SUPPLY_9V_16V,
           counter, 5 checks, 5 checks, IR, N/A]]
       notes: ['[[Enable condition group]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).', '[[Debounce]] / [[Healing]]: failed / good checks
           in a row for FAILED / PASSED.', '[[FID_ACC]]: RE = reversible, IR = irreversible (until the next ignition cycle), N/A = not applicable.']
-  task: The restbus stops 1A0 at 50 ms and sends it again at 200 ms. The ignition is switched off at 380 ms and on again at 420 ms. Which reaction chart shows the
+  task: The restbus stops 0x1A0 at 50 ms and sends it again at 200 ms. The ignition is switched off at 380 ms and on again at 420 ms. Which reaction chart shows the
     ACC function correctly?
   charts:
     A:
@@ -200,23 +200,19 @@ variants:
       ticks: [0, 100, 200, 300, 400, 500]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       - t: 380
         label: ign. off
       - t: 420
         label: ign. on
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Ignition|KL15
-        kind: bit
-        names: ['off', 'on']
-        steps: [[0, 1], [380, 0], [420, 1]]
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -234,29 +230,29 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [250, 1]]
         hl: true
+      - label: Ignition|KL15
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
     B:
       type: fmchart
       t: [0, 520]
       ticks: [0, 100, 200, 300, 400, 500]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       - t: 380
         label: ign. off
       - t: 420
         label: ign. on
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Ignition|KL15
-        kind: bit
-        names: ['off', 'on']
-        steps: [[0, 1], [380, 0], [420, 1]]
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -274,29 +270,29 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0]]
         hl: true
+      - label: Ignition|KL15
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
     C:
       type: fmchart
       t: [0, 520]
       ticks: [0, 100, 200, 300, 400, 500]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       - t: 380
         label: ign. off
       - t: 420
         label: ign. on
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Ignition|KL15
-        kind: bit
-        names: ['off', 'on']
-        steps: [[0, 1], [380, 0], [420, 1]]
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -314,29 +310,29 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [50, 0], [420, 1]]
         hl: true
+      - label: Ignition|KL15
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
     D:
       type: fmchart
       t: [0, 520]
       ticks: [0, 100, 200, 300, 400, 500]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 200
-        label: 1A0 back
+        label: 0x1A0 back
       - t: 380
         label: ign. off
       - t: 420
         label: ign. on
       rows:
-      - label: 1A0|error condition
+      - label: 0x1A0|error condition
         kind: rx
         period: 10
         bad: [[50, 200]]
         fault: timeout
-      - label: Ignition|KL15
-        kind: bit
-        names: ['off', 'on']
-        steps: [[0, 1], [380, 0], [420, 1]]
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -354,14 +350,18 @@ variants:
         names: [inhibited, permitted]
         steps: [[0, 1], [100, 0], [420, 1]]
         hl: true
+      - label: Ignition|KL15
+        kind: bit
+        names: ['off', 'on']
+        steps: [[0, 1], [380, 0], [420, 1]]
   options:
     A: Reaction chart A
     B: Reaction chart B
     C: Reaction chart C
     D: Reaction chart D
   answer: D
-  reasoning: ['FAILED at 100 ms, after 5 failed checks: the ACC function is inhibited at 100 ms, not at 50 ms when 1A0 stops (chart C).', 'FID_ACC is IR: at PASSED
-      (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'The next ignition cycle starts at 420 ms with 1A0 present: the function is permitted
+  reasoning: ['FAILED at 100 ms, after 5 failed checks: the ACC function is inhibited at 100 ms, not at 50 ms when 0x1A0 stops (chart C).', 'FID_ACC is IR: at PASSED
+      (250 ms) the function stays inhibited (chart A shows RE behaviour).', 'The next ignition cycle starts at 420 ms with 0x1A0 present: the function is permitted
       again (chart B never permits it).']
 - id: fm-topic-chart-3
   level: 3
@@ -376,9 +376,9 @@ variants:
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
         ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: EC_SUPPLY_9V_16V = bit 0 of the enable conditions (supply 9–16 V).']
-      rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`C101`', '`87`', DTC_ECU_B_LOST_COMM, EC_SUPPLY_9V_16V, 1A0 not received at 5 consecutive 10 ms
-            checks (50 ms)., 1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC, '-', '-']]
-  task: 'The restbus stops 1A0 at 50 ms and does not send it again. The supply drops to about 8500 mV (below 9000 mV) from 75 to 175 ms (isActive 2: bit 0 EC_SUPPLY_9V_16V
+      rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, EC_SUPPLY_9V_16V, 0x1A0 not received at 5 consecutive
+            10 ms checks (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC, '-', '-']]
+  task: 'The restbus stops 0x1A0 at 50 ms and does not send it again. The supply drops to about 8500 mV (below 9000 mV) from 75 to 175 ms (isActive 2: bit 0 EC_SUPPLY_9V_16V
     clear). Which reaction chart shows what ECU A does?'
   charts:
     A:
@@ -387,33 +387,33 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 75
         label: < 9 V
       - t: 175
         label: 9 V back
       rows:
-      - label: 1A0|error condition
-        kind: rx
-        period: 10
-        bad: [[50, 300]]
-        fault: timeout
       - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
         kind: analog
         min: 8000
         max: 13000
         period: 10
         ramp: 6
-        noise: 25
+        noise: 120
         levels: [[0, 12000], [75, 8500], [175, 12000]]
         lines:
         - v: 9000
-          label: 9000 EC min
+          label: 9000 (EC)
       - label: Enable conditions|_Dem_EnCoAllStates._isActive
         kind: num
         min: 0
         max: 3
         steps: [[0, 3], [75, 2], [175, 3]]
+      - label: 0x1A0|error condition
+        kind: rx
+        period: 10
+        bad: [[50, 300]]
+        fault: timeout
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -427,7 +427,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [200, 2F]]
+        steps: [[0, '0x00'], [200, '0x2F']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -439,33 +439,33 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 75
         label: < 9 V
       - t: 175
         label: 9 V back
       rows:
-      - label: 1A0|error condition
-        kind: rx
-        period: 10
-        bad: [[50, 300]]
-        fault: timeout
       - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
         kind: analog
         min: 8000
         max: 13000
         period: 10
         ramp: 6
-        noise: 25
+        noise: 120
         levels: [[0, 12000], [75, 8500], [175, 12000]]
         lines:
         - v: 9000
-          label: 9000 EC min
+          label: 9000 (EC)
       - label: Enable conditions|_Dem_EnCoAllStates._isActive
         kind: num
         min: 0
         max: 3
         steps: [[0, 3], [75, 2], [175, 3]]
+      - label: 0x1A0|error condition
+        kind: rx
+        period: 10
+        bad: [[50, 300]]
+        fault: timeout
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -479,7 +479,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [100, 2F]]
+        steps: [[0, '0x00'], [100, '0x2F']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -491,33 +491,33 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 75
         label: < 9 V
       - t: 175
         label: 9 V back
       rows:
-      - label: 1A0|error condition
-        kind: rx
-        period: 10
-        bad: [[50, 300]]
-        fault: timeout
       - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
         kind: analog
         min: 8000
         max: 13000
         period: 10
         ramp: 6
-        noise: 25
+        noise: 120
         levels: [[0, 12000], [75, 8500], [175, 12000]]
         lines:
         - v: 9000
-          label: 9000 EC min
+          label: 9000 (EC)
       - label: Enable conditions|_Dem_EnCoAllStates._isActive
         kind: num
         min: 0
         max: 3
         steps: [[0, 3], [75, 2], [175, 3]]
+      - label: 0x1A0|error condition
+        kind: rx
+        period: 10
+        bad: [[50, 300]]
+        fault: timeout
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -531,7 +531,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00'], [220, 2F]]
+        steps: [[0, '0x00'], [220, '0x2F']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -543,33 +543,33 @@ variants:
       ticks: [0, 100, 200, 300]
       events:
       - t: 50
-        label: 1A0 stops
+        label: 0x1A0 stops
       - t: 75
         label: < 9 V
       - t: 175
         label: 9 V back
       rows:
-      - label: 1A0|error condition
-        kind: rx
-        period: 10
-        bad: [[50, 300]]
-        fault: timeout
       - label: Supply voltage (mV)|_AdcPhy_data_au16._0_
         kind: analog
         min: 8000
         max: 13000
         period: 10
         ramp: 6
-        noise: 25
+        noise: 120
         levels: [[0, 12000], [75, 8500], [175, 12000]]
         lines:
         - v: 9000
-          label: 9000 EC min
+          label: 9000 (EC)
       - label: Enable conditions|_Dem_EnCoAllStates._isActive
         kind: num
         min: 0
         max: 3
         steps: [[0, 3], [75, 2], [175, 3]]
+      - label: 0x1A0|error condition
+        kind: rx
+        period: 10
+        bad: [[50, 300]]
+        fault: timeout
       - label: Debounce counter|_Dem_AllEventsState._1_|._debounceCounter
         kind: level
         min: -5
@@ -583,7 +583,7 @@ variants:
         hl: true
       - label: Event state|_Dem_AllEventsState._1_._state
         kind: hex
-        steps: [[0, '00']]
+        steps: [[0, '0x00']]
       - label: FID_ACC|_FiM_FidPermission._1_
         kind: bit
         names: [inhibited, permitted]
@@ -596,5 +596,5 @@ variants:
     D: Reaction chart D
   answer: A
   reasoning: ['isActive 2 = bit 0 clear: from 75 to 175 ms the counter is frozen at +2 (chart B keeps counting and fails at 100 ms).', 'Frozen, not reset: counting
-      goes on from +2 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `2F`, ACC inhibited (chart C starts over and fails at 220 ms).',
-    '1A0 is still missing when the supply is back, so the fault must be detected (chart D never detects it).']
+      goes on from +2 when the supply is back, 3 more failed checks give +5 at 200 ms, FAILED, DTC `0x2F`, ACC inhibited (chart C starts over and fails at 220 ms).',
+    '0x1A0 is still missing when the supply is back, so the fault must be detected (chart D never detects it).']

@@ -5,20 +5,20 @@ skill: com/topic-busoff
 scoring: topic           # D36: per-topic score, variants without levels
 title: "Bus-off handling and DTC"
 config:
-  - "ECU A is the ECU under test. CANoe logs the bus. The restbus (CANoe's simulation of the other ECUs) sends `3D0` and the diagnostic requests `7E0`."
+  - "ECU A is the ECU under test. CANoe logs the bus. The restbus (CANoe's simulation of the other ECUs) sends `0x3D0` and the diagnostic requests `0x7E0`."
   - "Dir is CANoe's view: `Rx` = a frame a real ECU sent; `Tx` = a frame the restbus sent. `RxErr` = an error frame on a frame a real ECU sent; `TxErr` = an error frame on a frame the restbus sent."
-  - "Classic CAN, 500 kbit/s. One failed try of `2B0` with its error frame takes 0.27 ms."
+  - "Classic CAN, 500 kbit/s. One failed try of `0x2B0` with its error frame takes 0.27 ms."
 requirements:              # shared by every variant of this topic
   - "REQ-BO-01: A bus-off is the end of a burst of error frames caused by ECU A (one `RxErr` row each in the log): after 32 failed tries its transmit error counter passes 255. ECU A then sends out nothing."
   - "REQ-BO-02 (L1, fast recovery): ECU A sends out again **10 ms** after a bus-off. Each bus-off in a row adds 1 to the L1 counter; L1 applies to the first **2** bus-offs in a row."
   - "REQ-BO-03 (L2, slow recovery): from the 3rd bus-off in a row, ECU A sends out again **1000 ms** after a bus-off."
   - "REQ-BO-04: Recovery time is measured from the last `RxErr` row of a bus-off burst to the first frame ECU A sends out, whatever its ID (or the first `RxErr` row of its next try). Tolerance ±10 %."
-  - "REQ-BO-05 (log): when the L1 counter reaches **2**, that is two bus-offs in a row, ECU A logs DTC `C00188` (U0001-88, bus-off)."
+  - "REQ-BO-05 (log): when the L1 counter reaches **2**, that is two bus-offs in a row, ECU A logs DTC `0xC00188` (U0001-88, bus-off)."
   - t: "REQ-BO-06 (heal): one frame ECU A sends out without errors heals the bus-off state:"
     sub:
       - "the L1 counter returns to 0;"
-      - "a logged DTC becomes **passive**: status `2E` (confirmedDTC = 1, testFailed = 0). Healing does not delete the DTC; only a clear (`14`) does."
-  - "REQ-BO-07: Read the DTC with `19 02 09`. A logged DTC comes back as `59 02 FF C0 01 88 <status>`; no DTC comes back as `59 02 FF`."
+      - "a logged DTC becomes **passive**: status `0x2E` (confirmedDTC = 1, testFailed = 0). Healing does not delete the DTC; only a clear (`0x14`) does."
+  - "REQ-BO-07: Read the DTC with `0x19 0x02 0x09`. A logged DTC comes back as `0x59 0x02 0xFF 0xC0 0x01 0x88 <status>`; no DTC comes back as `0x59 0x02 0xFF`."
 variants:
 
   - id: com-topic-busoff-1
@@ -102,7 +102,7 @@ variants:
       C: "Both"
       D: "None: both recoveries are in L1"
     answer: B
-    reasoning: "The 1st recovery is 1.018370 − 1.008370 = 10 ms. The 2nd is 1.032740 − 1.026740 = **6 ms**, outside the 9 to 11 ms window. Here the fault is gone and the first frame ECU A sends out is a good `2B0`: it still ends the recovery time. Measure from the **last** `RxErr` row of a burst: measuring from the first one adds the 8.4 ms burst and hides small deviations."
+    reasoning: "The 1st recovery is 1.018370 − 1.008370 = 10 ms. The 2nd is 1.032740 − 1.026740 = **6 ms**, outside the 9 to 11 ms window. Here the fault is gone and the first frame ECU A sends out is a good `0x2B0`: it still ends the recovery time. Measure from the **last** `RxErr` row of a burst: measuring from the first one adds the 8.4 ms burst and hides small deviations."
 
   - id: com-topic-busoff-2
     level: 3
@@ -196,7 +196,7 @@ variants:
     tags: [dtc-status]
     learn_ref: com/busoff/bus-off#ecu-reaction
     spec_ref: "ISO 11898-1 §13.1.4.4; training requirements REQ-BO-01 to REQ-BO-07 (modelled on AUTOSAR CanSM)"
-    task: "ECU A goes bus-off twice in a row, then sends out `2B0` again without errors. Read DTC and check the status against the requirements. Is the report correct?"
+    task: "ECU A goes bus-off twice in a row, then sends out `0x2B0` again without errors. Read DTC and check the status against the requirements. Is the report correct?"
     log:
       - "19.980000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
       - "20.000000 1 RxErr"
@@ -268,15 +268,15 @@ variants:
       - "20.067000 1 7E0 Tx 8 03 19 02 09 CC CC CC CC"
       - "20.068200 1 7E8 Rx 8 07 59 02 FF C0 01 88 2F"
     options:
-      A: "Correct: two bus-offs in a row log the DTC, and it stays active (`2F`) until a tester clears it"
-      B: "Wrong: the good `2B0` at 20.036740 healed the bus-off state, so the DTC should be passive (`2E`)"
+      A: "Correct: two bus-offs in a row log the DTC, and it stays active (`0x2F`) until a tester clears it"
+      B: "Wrong: the good `0x2B0` at 20.036740 healed the bus-off state, so the DTC should be passive (`0x2E`)"
       C: "Wrong: no DTC should be reported, because 2 bus-offs are below the threshold"
-      D: "Wrong: the status should be `01` (testFailed only)"
+      D: "Wrong: the status should be `0x01` (testFailed only)"
     answer: B
     reasoning:
       - "Two bus-offs in a row bring the L1 counter to 2, so ECU A logs the DTC (REQ-BO-05)."
-      - "ECU A sends out `2B0` without errors at 20.036740. That one frame heals the bus-off state (REQ-BO-06): testFailed must be 0, status `2E`."
-      - "ECU A reports `2F`: testFailed is still set. ECU A did not heal the bus-off state."
+      - "ECU A sends out `0x2B0` without errors at 20.036740. That one frame heals the bus-off state (REQ-BO-06): testFailed must be 0, status `0x2E`."
+      - "ECU A reports `0x2F`: testFailed is still set. ECU A did not heal the bus-off state."
 
   - id: com-topic-busoff-4
     level: 4
@@ -284,7 +284,7 @@ variants:
     tags: [dtc-heal]
     learn_ref: com/busoff/bus-off#ecu-reaction
     spec_ref: "ISO 11898-1 §13.1.4.4; training requirements REQ-BO-01 to REQ-BO-07 (modelled on AUTOSAR CanSM)"
-    task: "ECU A goes bus-off twice in a row, then sends out `2B0` again without errors. Read DTC and check the report against the requirements. Is it correct?"
+    task: "ECU A goes bus-off twice in a row, then sends out `0x2B0` again without errors. Read DTC and check the report against the requirements. Is it correct?"
     log:
       - "29.980000 1 2B0 Rx 8 45 0C 02 03 20 00 00 00"
       - "30.000000 1 RxErr"
@@ -356,15 +356,15 @@ variants:
       - "30.067000 1 7E0 Tx 8 03 19 02 09 CC CC CC CC"
       - "30.068200 1 7E8 Rx 8 03 59 02 FF CC CC CC CC"
     options:
-      A: "Correct: the good `2B0` healed the bus-off state, so there is no DTC any more"
-      B: "Wrong: ECU A logged the DTC at the 2nd bus-off; healing only makes it passive, so ECU A should answer `07 59 02 FF C0 01 88 2E`"
-      C: "Wrong: the DTC should be active (`2F`)"
+      A: "Correct: the good `0x2B0` healed the bus-off state, so there is no DTC any more"
+      B: "Wrong: ECU A logged the DTC at the 2nd bus-off; healing only makes it passive, so ECU A should answer `0x07 0x59 0x02 0xFF 0xC0 0x01 0x88 0x2E`"
+      C: "Wrong: the DTC should be active (`0x2F`)"
       D: "Correct: 2 bus-offs are below the threshold"
     answer: B
     reasoning:
       - "The L1 counter reaches 2 at the 2nd bus-off, so ECU A logs the DTC (REQ-BO-05)."
-      - "The good `2B0` at 30.036740 heals the bus-off state: testFailed is cleared, the DTC stays stored as passive `2E` (REQ-BO-06)."
-      - "ECU A answers with no DTC: it deleted the DTC when the bus-off state healed. Only a clear (`14`) may do that."
+      - "The good `0x2B0` at 30.036740 heals the bus-off state: testFailed is cleared, the DTC stays stored as passive `0x2E` (REQ-BO-06)."
+      - "ECU A answers with no DTC: it deleted the DTC when the bus-off state healed. Only a clear (`0x14`) may do that."
 
   - id: com-topic-busoff-5
     level: 4
@@ -372,7 +372,7 @@ variants:
     tags: [l1-counter-reset]
     learn_ref: com/busoff/bus-off#ecu-reaction
     spec_ref: "ISO 11898-1 §13.1.4.4; training requirements REQ-BO-01 to REQ-BO-07 (modelled on AUTOSAR CanSM)"
-    task: "ECU A goes bus-off, sends out `2B0` again without errors, then goes bus-off a second time. Read DTC and check the report against the requirements. Is it correct?"
+    task: "ECU A goes bus-off, sends out `0x2B0` again without errors, then goes bus-off a second time. Read DTC and check the report against the requirements. Is it correct?"
     log:
       - "39.980000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
       - "40.000000 1 RxErr"
@@ -445,13 +445,13 @@ variants:
       - "40.087000 1 7E0 Tx 8 03 19 02 09 CC CC CC CC"
       - "40.088200 1 7E8 Rx 8 07 59 02 FF C0 01 88 2E"
     options:
-      A: "Correct: two bus-offs happened, so the DTC must be stored, passive (`2E`)"
+      A: "Correct: two bus-offs happened, so the DTC must be stored, passive (`0x2E`)"
       B: "Correct: two bus-offs are enough with L1"
-      C: "Wrong: the good `2B0` at 40.018370 reset the L1 counter, so it never got past 1; ECU A should answer `03 59 02 FF` (no DTC)"
-      D: "Wrong: the DTC should be active (`2F`)"
+      C: "Wrong: the good `0x2B0` at 40.018370 reset the L1 counter, so it never got past 1; ECU A should answer `0x03 0x59 0x02 0xFF` (no DTC)"
+      D: "Wrong: the DTC should be active (`0x2F`)"
     answer: C
     reasoning:
-      - "The first bus-off brings the L1 counter to 1. ECU A then sends out `2B0` without errors, which resets the counter to 0 (REQ-BO-06)."
+      - "The first bus-off brings the L1 counter to 1. ECU A then sends out `0x2B0` without errors, which resets the counter to 0 (REQ-BO-06)."
       - "The second bus-off brings it to 1 again. The counter never reaches 2, so ECU A must not log the DTC."
       - "A DTC here points to an L1 counter that ECU A does not reset after a good frame."
 
@@ -536,15 +536,15 @@ variants:
       - "60.070000 1 7E0 Tx 8 03 19 02 09 CC CC CC CC"
       - "60.071200 1 7E8 Rx 8 03 59 02 FF CC CC CC CC"
     options:
-      A: "Correct: no DTC. The error frames are `TxErr`: the restbus `3D0` failed. ECU A kept sending out `2B0` every 20 ms and was never bus-off"
-      B: "Wrong: two bursts of 32 error frames are two bus-offs in a row; ECU A should report the DTC, passive (`2E`)"
-      C: "Wrong: the bus had errors, so ECU A should report the DTC active (`2F`)"
-      D: "Wrong: the `2B0` in the middle of each burst shows ECU A recovered after a bus-off, so the DTC should be passive (`2E`)"
+      A: "Correct: no DTC. The error frames are `TxErr`: the restbus `0x3D0` failed. ECU A kept sending out `0x2B0` every 20 ms and was never bus-off"
+      B: "Wrong: two bursts of 32 error frames are two bus-offs in a row; ECU A should report the DTC, passive (`0x2E`)"
+      C: "Wrong: the bus had errors, so ECU A should report the DTC active (`0x2F`)"
+      D: "Wrong: the `0x2B0` in the middle of each burst shows ECU A recovered after a bus-off, so the DTC should be passive (`0x2E`)"
     answer: A
     reasoning:
-      - "`TxErr` marks an error frame on a frame the restbus sent: here `3D0`, which fails 32 times from 60.015000 and again from 60.033640, then goes through at 60.052280. `RxErr` would mark a frame ECU A sent."
-      - "ECU A sends out `2B0` without errors every 20 ms the whole time, even in the middle of the bursts: its `2B0` wins arbitration against the retry of `3D0`."
-      - "ECU A was never bus-off, so its L1 counter stays 0 and it must not log the DTC: `03 59 02 FF` is right."
+      - "`TxErr` marks an error frame on a frame the restbus sent: here `0x3D0`, which fails 32 times from 60.015000 and again from 60.033640, then goes through at 60.052280. `RxErr` would mark a frame ECU A sent."
+      - "ECU A sends out `0x2B0` without errors every 20 ms the whole time, even in the middle of the bursts: its `0x2B0` wins arbitration against the retry of `0x3D0`."
+      - "ECU A was never bus-off, so its L1 counter stays 0 and it must not log the DTC: `0x03 0x59 0x02 0xFF` is right."
 
   - id: com-topic-busoff-7
     level: 5
@@ -627,12 +627,12 @@ variants:
       - "70.048000 1 7E0 Tx 8 03 19 02 09 CC CC CC CC"
       - "70.049200 1 7E8 Rx 8 07 59 02 FF C0 01 88 2E"
     options:
-      A: "Correct: two bursts of 32 error frames in a row log the DTC, and the good `2B0` at 70.018370 healed it: passive (`2E`)"
-      B: "Wrong: ECU A went bus-off only once; the first burst is the restbus `3D0` (`TxErr`). ECU A should answer `03 59 02 FF` (no DTC)"
-      C: "Wrong: the DTC should be active (`2F`)"
+      A: "Correct: two bursts of 32 error frames in a row log the DTC, and the good `0x2B0` at 70.018370 healed it: passive (`0x2E`)"
+      B: "Wrong: ECU A went bus-off only once; the first burst is the restbus `0x3D0` (`TxErr`). ECU A should answer `0x03 0x59 0x02 0xFF` (no DTC)"
+      C: "Wrong: the DTC should be active (`0x2F`)"
       D: "Correct: one bus-off is enough to log the DTC"
     answer: B
     reasoning:
-      - "The burst from 69.950000 is `TxErr`: the restbus `3D0` failed, and it goes through at 69.968370. It is not a bus-off of ECU A."
-      - "The burst from 70.000000 is `RxErr`: `2B0` from ECU A fails 32 times, ECU A goes bus-off once. Its L1 counter reaches 1."
-      - "ECU A sends out `2B0` without errors at 70.018370: the counter returns to 0. It never reached 2, so a DTC here points to ECU A counting error frames it did not cause."
+      - "The burst from 69.950000 is `TxErr`: the restbus `0x3D0` failed, and it goes through at 69.968370. It is not a bus-off of ECU A."
+      - "The burst from 70.000000 is `RxErr`: `0x2B0` from ECU A fails 32 times, ECU A goes bus-off once. Its L1 counter reaches 1."
+      - "ECU A sends out `0x2B0` without errors at 70.018370: the counter returns to 0. It never reached 2, so a DTC here points to ECU A counting error frames it did not cause."

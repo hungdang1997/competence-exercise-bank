@@ -4,7 +4,7 @@ skill: uds/0x22
 title: 0x22 ReadDataByIdentifier
 config:
   - "ECU A: 0x7E0 / 0x7E8. ECU B: 0x7E1 / 0x7E9. Functional 0x7DF. Padding 0xCC."
-  - "DID F186 = active session (1 byte). DID F190 = VIN (17 bytes). DID 1234 is supported by ECU B only."
+  - "DID 0xF186 = active session (1 byte). DID 0xF190 = VIN (17 bytes). DID 0x1234 is supported by ECU B only."
   - "Training network for every level: ECU A 0x7E0 / 0x7E8, ECU B 0x7E1 / 0x7E9, functional 0x7DF. P2 = 50 ms, P2* = 5000 ms, S3 = 5 s. 0x27 in extended and programming sessions only; max 3 failed keys, then a 10 s delay."
 levels:
   - level: 1
@@ -16,13 +16,13 @@ levels:
       - 1.215 7E8 04 62 F1 86 03
     question: What does this frame mean?
     options:
-      A: "Request to read DID F186"
-      B: "Positive response: DID F186 = 0x03, the ECU is in extendedDiagnosticSession"
+      A: "Request to read DID 0xF186"
+      B: "Positive response: DID 0xF186 = 0x03, the ECU is in extendedDiagnosticSession"
       C: "Negative response with NRC 0x86"
       D: "Positive response: DID 0x6203"
     answer: B
     reasoning: >
-      0x62 = 0x22 + 0x40. Then DID F1 86, then its data 0x03. F186 holds the active session: 03 = extended.
+      0x62 = 0x22 + 0x40. Then DID 0xF1 0x86, then its data 0x03. 0xF186 holds the active session: 0x03 = extended.
 
   - level: 2
     id: cd-uds-0x22-L2
@@ -43,8 +43,8 @@ levels:
       D: "20 bytes, because the flow control asked for 2 frames"
     answer: A
     reasoning: >
-      First frame 10 14: length 0x014 = 20 bytes (62 F1 90 + 17 VIN bytes). The first frame carries 6
-      data bytes, each consecutive frame 7: 6 + 7 + 7 = 20. Flow control 30 00 00 means block size 0
+      First frame 0x10 0x14: length 0x014 = 20 bytes (0x62 0xF1 0x90 + 17 VIN bytes). The first frame carries 6
+      data bytes, each consecutive frame 7: 6 + 7 + 7 = 20. Flow control 0x30 0x00 0x00 means block size 0
       (send all), not "2 frames".
 
   - level: 3
@@ -68,25 +68,25 @@ levels:
       - 6.613 7E9 21 86 01
       - 7.000 7DF 04 22 12 34 F1
     question: >
-      In the last row the tester sends a request on 7DF whose DID list has only 3 bytes (`12 34 F1`).
+      In the last row the tester sends a request on 0x7DF whose DID list has only 3 bytes (`0x12 0x34 0xF1`).
       Which answers does the tester observe?
     options:
-      A: "ECU A stays silent (its 31 is suppressed on 7DF); ECU B answers `03 7F 22 13`"
-      B: "ECU A stays silent; ECU B answers `05 62 12 34 0A 0B` and ignores the extra byte"
+      A: "ECU A stays silent (its 0x31 is suppressed on 0x7DF); ECU B answers `0x03 0x7F 0x22 0x13`"
+      B: "ECU A stays silent; ECU B answers `0x05 0x62 0x12 0x34 0x0A 0x0B` and ignores the extra byte"
       C: "Both ECUs stay silent: an ECU never sends an NRC to a functional request"
-      D: "ECU A and ECU B both answer `03 7F 22 13`"
+      D: "ECU A and ECU B both answer `0x03 0x7F 0x22 0x13`"
     answer: D
     reasoning: >
-      Rows 1 to 3: both ECUs answer F186 = 01, both are in default.
-      Rows 4 to 7: ECU A leaves out 1234 when F186 is also asked, and answers 7F 22 31 when 1234 is the
-      only DID: ECU A does not support 1234.
-      Rows 8 to 9: on 7DF only ECU B answers 1234; ECU A suppresses its 31.
-      Rows 10 to 13: ECU B answers two DIDs with 8 bytes (62 12 34 0A 0B F1 86 01), one byte too many for
-      a Single Frame, so a First Frame (length 8), Flow Control on 7E1 and one Consecutive Frame.
-      Row 14: DIDs come in pairs of bytes, so `12 34 F1` has a wrong length. The length check is the first
-      check of 0x22, before any DID is looked at, so both ECUs fail it, whether or not they support 1234.
-      NRC 13 is not one of the NRCs suppressed on a functional request (11, 12, 31, 7E, 7F),
-      so ECU A on 7E8 and ECU B on 7E9 both send 03 7F 22 13.
+      Rows 1 to 3: both ECUs answer 0xF186 = 0x01, both are in default.
+      Rows 4 to 7: ECU A leaves out 0x1234 when 0xF186 is also asked, and answers 0x7F 0x22 0x31 when 0x1234 is the
+      only DID: ECU A does not support 0x1234.
+      Rows 8 to 9: on 0x7DF only ECU B answers 0x1234; ECU A suppresses its 0x31.
+      Rows 10 to 13: ECU B answers two DIDs with 8 bytes (0x62 0x12 0x34 0x0A 0x0B 0xF1 0x86 0x01), one byte too many for
+      a Single Frame, so a First Frame (length 8), Flow Control on 0x7E1 and one Consecutive Frame.
+      Row 14: DIDs come in pairs of bytes, so `0x12 0x34 0xF1` has a wrong length. The length check is the first
+      check of 0x22, before any DID is looked at, so both ECUs fail it, whether or not they support 0x1234.
+      NRC 0x13 is not one of the NRCs suppressed on a functional request (0x11, 0x12, 0x31, 0x7E, 0x7F),
+      so ECU A on 0x7E8 and ECU B on 0x7E9 both send 0x03 0x7F 0x22 0x13.
 
   - level: 4
     id: cd-uds-0x22-L4
@@ -108,26 +108,26 @@ levels:
       - 26.009 7E8 04 62 F1 86 01
       - 26.012 7E9 ?? ?? ?? ?? ?? ?? ?? ??
     question: >
-      The vehicle is standing still. ECU B supports DID 1234 (2 data bytes); ECU A does not.
+      The vehicle is standing still. ECU B supports DID 0x1234 (2 data bytes); ECU A does not.
       What is the first frame ECU B sends on the last line?
     options:
-      A: "`10 08 62 F1 86 03 12 34`"
-      B: "`10 08 62 F1 86 01 12 34`"
-      C: "`04 62 F1 86 03`: ECU B leaves out 1234 because an answer to 7DF must fit in one frame"
-      D: "`10 08 62 12 34 0A 0B F1`: ECU B sorts the DIDs by value"
+      A: "`0x10 0x08 0x62 0xF1 0x86 0x03 0x12 0x34`"
+      B: "`0x10 0x08 0x62 0xF1 0x86 0x01 0x12 0x34`"
+      C: "`0x04 0x62 0xF1 0x86 0x03`: ECU B leaves out 0x1234 because an answer to 0x7DF must fit in one frame"
+      D: "`0x10 0x08 0x62 0x12 0x34 0x0A 0x0B 0xF1`: ECU B sorts the DIDs by value"
     answer: A
     reasoning: >
-      Rows 1 to 3: both ECUs enter extended. Rows 4 to 5: only ECU A is reset (physical 11 01). After the
-      start-up ECU A is in default; row 8 confirms F186 = 01.
-      ECU B is not reset. Its S3 timer restarts with each request it receives: 50 03 at 10.011, then the
-      functional 3E 80 at 13.000, 17.900 and 22.700, then the read at 26.000. The gaps are 2.99 s, 4.9 s,
-      4.8 s and 3.3 s, all under 5 s, so ECU B is still in extended (F186 = 03). The physical requests on
-      7E0 do not reach ECU B.
-      Row 11: a functional read of F186 and 1234. ECU A answers F186 only (1234 left out, no 31).
-      ECU B supports both and answers them in the order asked: 62 F1 86 03 12 34 0A 0B = 8 bytes.
+      Rows 1 to 3: both ECUs enter extended. Rows 4 to 5: only ECU A is reset (physical 0x11 0x01). After the
+      start-up ECU A is in default; row 8 confirms 0xF186 = 0x01.
+      ECU B is not reset. Its S3 timer restarts with each request it receives: 0x50 0x03 at 10.011, then the
+      functional 0x3E 0x80 at 13.000, 17.900 and 22.700, then the read at 26.000. The gaps are 2.99 s, 4.9 s,
+      4.8 s and 3.3 s, all under 5 s, so ECU B is still in extended (0xF186 = 0x03). The physical requests on
+      0x7E0 do not reach ECU B.
+      Row 11: a functional read of 0xF186 and 0x1234. ECU A answers 0xF186 only (0x1234 left out, no 0x31).
+      ECU B supports both and answers them in the order asked: 0x62 0xF1 0x86 0x03 0x12 0x34 0x0A 0x0B = 8 bytes.
       That does not fit a Single Frame (7 bytes at most), so ECU B sends a First Frame with length 0x008
-      and the first 6 bytes: 10 08 62 F1 86 03 12 34. Only the request on 7DF has to be a Single Frame;
-      the answer may be multi-frame, with Flow Control from the tester on 7E1.
+      and the first 6 bytes: 0x10 0x08 0x62 0xF1 0x86 0x03 0x12 0x34. Only the request on 0x7DF has to be a Single Frame;
+      the answer may be multi-frame, with Flow Control from the tester on 0x7E1.
 
   - level: 5
     id: cd-uds-0x22-L5
@@ -164,19 +164,19 @@ levels:
     options:
       A: "Multi-frame answers are not allowed to a functional request, so both ECUs are wrong to send a First Frame"
       B: "The First Frames of ECU A and ECU B collide on the bus; the tester must read the ECUs one after the other"
-      C: "The tester sends Flow Control on the functional ID 7DF; each ECU waits for Flow Control on its own request ID (7E0 or 7E1), gets none, and drops its answer after N_Bs (1000 ms)"
-      D: "Flow Control 30 00 00 has block size 0, which tells the ECUs to send no more frames"
+      C: "The tester sends Flow Control on the functional ID 0x7DF; each ECU waits for Flow Control on its own request ID (0x7E0 or 0x7E1), gets none, and drops its answer after N_Bs (1000 ms)"
+      D: "Flow Control 0x30 0x00 0x00 has block size 0, which tells the ECUs to send no more frames"
     answer: C
     reasoning: >
       Rows 1 to 3: a short functional read works; both ECUs answer with Single Frames.
       Rows 4 to 8: both ECUs answer the functional VIN read with a First Frame of 20 bytes. A First
-      Frame is a correct answer: only the request on 7DF must be a Single Frame. The tester answers each
-      First Frame with Flow Control, but on 7DF. Functional addressing carries Single Frames only, and
-      each ECU expects the Flow Control for its answer on its own request ID: ECU A on 7E0, ECU B on 7E1.
+      Frame is a correct answer: only the request on 0x7DF must be a Single Frame. The tester answers each
+      First Frame with Flow Control, but on 0x7DF. Functional addressing carries Single Frames only, and
+      each ECU expects the Flow Control for its answer on its own request ID: ECU A on 0x7E0, ECU B on 0x7E1.
       No ECU sends a Consecutive Frame.
       Rows 9 to 13: the tester repeats 1.2 s later, after the ECUs have dropped the answers (N_Bs =
       1000 ms). Same mistake, same result.
-      Rows 14 to 23: read physically, the tester sends Flow Control on 7E0 and 7E1, and both ECUs send
+      Rows 14 to 23: read physically, the tester sends Flow Control on 0x7E0 and 0x7E1, and both ECUs send
       all frames. The ECUs and the bus are fine; block size 0 means send all, not send none. The two First
       Frames at 40.509 and 40.512 were both received, so there was no collision.
       The fix: send each Flow Control on the request ID of the ECU that sent the First Frame.

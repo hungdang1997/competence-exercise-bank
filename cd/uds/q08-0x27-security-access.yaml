@@ -16,9 +16,9 @@ levels:
       - 1.216 7E8 06 67 01 5A 3C 91 0E
     question: What does this frame mean?
     options:
-      A: "Positive response to requestSeed level 0x01, seed = 5A 3C 91 0E"
+      A: "Positive response to requestSeed level 0x01, seed = 0x5A 0x3C 0x91 0x0E"
       B: "Positive response to sendKey, key accepted"
-      C: "Request with key 5A 3C 91 0E"
+      C: "Request with key 0x5A 0x3C 0x91 0x0E"
       D: "Negative response with NRC 0x01"
     answer: A
     reasoning: >
@@ -82,23 +82,23 @@ levels:
       - 12.410 7E8 06 67 01 E1 5F 2A 93
     question: >
       The tester sends three wrong keys to ECU A, unlocks ECU B, keeps both ECUs in extendedDiagnosticSession
-      with a functional `3E 80`, and then asks ECU A for a seed twice. Is ECU A's answer to the two seed requests
+      with a functional `0x3E 0x80`, and then asks ECU A for a seed twice. Is ECU A's answer to the two seed requests
       at 11.900 and 12.400 correct?
     options:
       A: "No: the delay starts at the first wrong key (1.369), so ECU A should already send a seed at 11.900"
-      B: "No: the seed request at 11.900 restarts the 10 s delay, so ECU A should answer 12.400 with `7F 27 37` again"
-      C: "No: ECU A should answer every seed request during the delay with `7F 27 36` until the delay ends"
-      D: "Yes: the 10 s delay starts with ECU A's `7F 27 36` at 2.169 and ends at 12.169; 11.900 is inside it, 12.400 is after it"
+      B: "No: the seed request at 11.900 restarts the 10 s delay, so ECU A should answer 12.400 with `0x7F 0x27 0x37` again"
+      C: "No: ECU A should answer every seed request during the delay with `0x7F 0x27 0x36` until the delay ends"
+      D: "Yes: the 10 s delay starts with ECU A's `0x7F 0x27 0x36` at 2.169 and ends at 12.169; 11.900 is inside it, 12.400 is after it"
     answer: D
     reasoning: >
-      Pick out ECU A's frames (7E0 / 7E8) and skip ECU B's (7E1 / 7E9). ECU A answers the first two wrong keys
-      with `7F 27 35` (1.369, 1.769). The third wrong key reaches the limit of 3: ECU A answers `7F 27 36` at
+      Pick out ECU A's frames (0x7E0 / 0x7E8) and skip ECU B's (0x7E1 / 0x7E9). ECU A answers the first two wrong keys
+      with `0x7F 0x27 0x35` (1.369, 1.769). The third wrong key reaches the limit of 3: ECU A answers `0x7F 0x27 0x36` at
       2.169 and starts its 10 s delay, which runs until 2.169 + 10 = 12.169. ECU B's unlock at 2.570 has its own
-      attempt counter and does not touch ECU A. The functional `3E 80` at 5.000 and 9.000 keeps both ECUs in
+      attempt counter and does not touch ECU A. The functional `0x3E 0x80` at 5.000 and 9.000 keeps both ECUs in
       extendedDiagnosticSession (gaps under S3 = 5 s) and gets no answer because of the suppress bit.
-      The tester sends `27 01` at 11.900: 0.269 s of the delay are left, so ECU A answers `7F 27 37`.
-      The tester sends `27 01` at 12.400: the delay has ended, so ECU A sends a new seed. A request during
-      the delay does not restart it, and `36` is sent only once, for the key that reaches the limit.
+      The tester sends `0x27 0x01` at 11.900: 0.269 s of the delay are left, so ECU A answers `0x7F 0x27 0x37`.
+      The tester sends `0x27 0x01` at 12.400: the delay has ended, so ECU A sends a new seed. A request during
+      the delay does not restart it, and `0x36` is sent only once, for the key that reaches the limit.
 
   - level: 4
     id: cd-uds-0x27-L4
@@ -126,23 +126,23 @@ levels:
       - 12.000 7E0 06 27 02 11 22 33 44
       - 12.010 7E8 ?? ?? ?? ??
     question: >
-      After the third wrong key the tester keeps the session alive once with `3E 80`, reads the active session,
+      After the third wrong key the tester keeps the session alive once with `0x3E 0x80`, reads the active session,
       then waits and sends one more key at 12.000 without asking for a seed first. What does ECU A answer?
     options:
-      A: "`03 7F 27 37`"
-      B: "`03 7F 27 24`"
-      C: "`03 7F 27 7F`"
-      D: "`03 7F 27 35`"
+      A: "`0x03 0x7F 0x27 0x37`"
+      B: "`0x03 0x7F 0x27 0x24`"
+      C: "`0x03 0x7F 0x27 0x7F`"
+      D: "`0x03 0x7F 0x27 0x35`"
     answer: C
     reasoning: >
-      Follow ECU A's state row by row. 1.011: extendedDiagnosticSession, level 01 locked. 1.369 and 1.769:
-      wrong keys 1 and 2, `7F 27 35`. 2.169: wrong key 3 reaches the limit, `7F 27 36`, the 10 s delay runs
-      until 12.169. 4.000: `3E 80` restarts S3 and gets no answer (suppress bit). 6.510: ECU A answers
-      `62 F1 86 03`, still extended; S3 restarts after this answer and runs out at 6.510 + 5 = 11.510, so ECU A
+      Follow ECU A's state row by row. 1.011: extendedDiagnosticSession, level 0x01 locked. 1.369 and 1.769:
+      wrong keys 1 and 2, `0x7F 0x27 0x35`. 2.169: wrong key 3 reaches the limit, `0x7F 0x27 0x36`, the 10 s delay runs
+      until 12.169. 4.000: `0x3E 0x80` restarts S3 and gets no answer (suppress bit). 6.510: ECU A answers
+      `0x62 0xF1 0x86 0x03`, still extended; S3 restarts after this answer and runs out at 6.510 + 5 = 11.510, so ECU A
       falls back to defaultSession and stays locked. At 12.000 three checks fail at once: 0x27 is not allowed in
-      defaultSession in this ECU (`7F`), the delay still runs until 12.169 (`37`), and no seed was requested
-      (`24`). The general checks of the server come first: the service is not supported in the active session,
-      so ECU A answers `03 7F 27 7F` and never reaches the SecurityAccess checks.
+      defaultSession in this ECU (`0x7F`), the delay still runs until 12.169 (`0x37`), and no seed was requested
+      (`0x24`). The general checks of the server come first: the service is not supported in the active session,
+      so ECU A answers `0x03 0x7F 0x27 0x7F` and never reaches the SecurityAccess checks.
 
   - level: 5
     id: cd-uds-0x27-L5
@@ -179,22 +179,22 @@ levels:
       - 4.616 7E8 03 7F 2E 78
       - 4.850 7E8 03 6E F1 90
     question: >
-      ECU A accepted the key at 0.869, but the tester's first VIN write at 4.000 gets `7F 2E 33`. After a second
+      ECU A accepted the key at 0.869, but the tester's first VIN write at 4.000 gets `0x7F 0x2E 0x33`. After a second
       seed and key the same write works. What is the root cause of the first refusal?
     options:
-      A: "The functional `10 83` at 3.500 switched ECU A into extendedDiagnosticSession again without an answer (suppress bit); every accepted session change locks security"
+      A: "The functional `0x10 0x83` at 3.500 switched ECU A into extendedDiagnosticSession again without an answer (suppress bit); every accepted session change locks security"
       B: "S3 ran out between 0.869 and 4.000, so ECU A fell back to defaultSession and locked security"
       C: "The tester's request to ECU B at 3.000 ended ECU A's unlock, because only one ECU on the bus can be unlocked at a time"
-      D: "Level 01 only unlocks reading; writing F190 needs a second seed and key in the same session"
+      D: "Level 0x01 only unlocks reading; writing 0xF190 needs a second seed and key in the same session"
     answer: A
     reasoning: >
-      Walk ECU A's frames. 0.869: `67 02`, level 01 unlocked. 1.210: ECU A answers `62 F1 86 03`, extended.
-      Requests reach ECU A at 0.860, 1.200, 2.000 (functional `3E 80`), 3.500 (functional `10 83`) and 4.000;
-      no gap reaches S3 = 5 s, so B is wrong, and a fall-back to default would give `7F 2E 7F`, not `33`.
-      The request to ECU B at 3.000 is physical on 7E1; ECU A ignores it and each ECU keeps its own security state (C).
-      At 3.500 the tester sends `10 83` functionally: both ECUs accept extendedDiagnosticSession, and the suppress
+      Walk ECU A's frames. 0.869: `0x67 0x02`, level 0x01 unlocked. 1.210: ECU A answers `0x62 0xF1 0x86 0x03`, extended.
+      Requests reach ECU A at 0.860, 1.200, 2.000 (functional `0x3E 0x80`), 3.500 (functional `0x10 0x83`) and 4.000;
+      no gap reaches S3 = 5 s, so B is wrong, and a fall-back to default would give `0x7F 0x2E 0x7F`, not `0x33`.
+      The request to ECU B at 3.000 is physical on 0x7E1; ECU A ignores it and each ECU keeps its own security state (C).
+      At 3.500 the tester sends `0x10 0x83` functionally: both ECUs accept extendedDiagnosticSession, and the suppress
       bit hides both answers, so nothing in the trace shows that ECU A switched. An accepted session change,
       even into the session already active, locks security again. The VIN write (20 bytes, multi-frame) at 4.000
-      therefore gets `7F 2E 33`. After the new seed and key at 4.369 the write is accepted: `7F 2E 78` (response
-      pending) at 4.616, then `6E F1 90` at 4.850. D is wrong because the same level 01 unlock allows the write
-      at 4.600. The wrong tester step is the functional `10 83` sent after the unlock.
+      therefore gets `0x7F 0x2E 0x33`. After the new seed and key at 4.369 the write is accepted: `0x7F 0x2E 0x78` (response
+      pending) at 4.616, then `0x6E 0xF1 0x90` at 4.850. D is wrong because the same level 0x01 unlock allows the write
+      at 4.600. The wrong tester step is the functional `0x10 0x83` sent after the unlock.

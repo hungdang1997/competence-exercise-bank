@@ -42,8 +42,8 @@ levels:
       D: "None, status 0x09 means the test passed"
     answer: A
     reasoning: >
-      Response: 59 02, availability mask FF, then DTC + status records. 0x123456 / 09 = bit 0 testFailed
-      and bit 3 confirmedDTC: failing now. 0xABCDEF / 08 = confirmed only: stored from the past, not failing now.
+      Response: 0x59 0x02, availability mask 0xFF, then DTC + status records. 0x123456 / 0x09 = bit 0 testFailed
+      and bit 3 confirmedDTC: failing now. 0xABCDEF / 0x08 = confirmed only: stored from the past, not failing now.
 
   - level: 3
     id: cd-uds-dtc-L3
@@ -62,23 +62,23 @@ levels:
       - 2.613 7E1 30 00 00
       - 2.615 7E9 21 08 44 55 66 2F
     question: >
-      The tester clears group 12 00 00 on 7DF. ECU A answers `54`, ECU B sends nothing. What does ECU B's
+      The tester clears group 0x12 0x00 0x00 on 0x7DF. ECU A answers `0x54`, ECU B sends nothing. What does ECU B's
       silence tell you?
     options:
-      A: "ECU B does not support group 12 00 00: it would answer NRC 0x31, and 0x31 is never sent to a functional request; ECU B cleared nothing"
+      A: "ECU B does not support group 0x12 0x00 0x00: it would answer NRC 0x31, and 0x31 is never sent to a functional request; ECU B cleared nothing"
       B: "ECU B cleared the group; the positive response to a functional request is suppressed"
       C: "ECU B rejected the request with NRC 0x13 again, but NRCs to functional requests are always suppressed"
       D: "ECU B cleared the group, and its DTCs at 2.611 failed again after the clear"
     answer: A
     reasoning: >
-      2.000: `14 FF FF` on 7DF is one byte short. Both ECUs answer `7F 14 13`: NRC 0x13 is sent also to a
-      functional request, so option C is wrong. 2.300: `14 12 00 00` has the right length. ECU A supports
-      the group and answers `54`. 0x14 has no sub-function, so there is no suppress bit, and a positive
-      response to a functional request is sent normally: ECU B did not clear, or it would answer `54` too.
+      2.000: `0x14 0xFF 0xFF` on 0x7DF is one byte short. Both ECUs answer `0x7F 0x14 0x13`: NRC 0x13 is sent also to a
+      functional request, so option C is wrong. 2.300: `0x14 0x12 0x00 0x00` has the right length. ECU A supports
+      the group and answers `0x54`. 0x14 has no sub-function, so there is no suppress bit, and a positive
+      response to a functional request is sent normally: ECU B did not clear, or it would answer `0x54` too.
       The only reason for silence is an NRC that is suppressed for functional requests: 0x31, group not
-      supported (with 0x11, 0x12, 0x7E and 0x7F). The read at 2.600 (mask 08, confirmed) confirms it: ECU B
-      answers a First Frame of 11 bytes, the tester sends Flow Control on 7E1, and the Consecutive Frame
-      completes two DTCs: 11 22 33 status 08 and 44 55 66 status 2F. A clear resets confirmedDTC (bit 3)
+      supported (with 0x11, 0x12, 0x7E and 0x7F). The read at 2.600 (mask 0x08, confirmed) confirms it: ECU B
+      answers a First Frame of 11 bytes, the tester sends Flow Control on 0x7E1, and the Consecutive Frame
+      completes two DTCs: 0x11 0x22 0x33 status 0x08 and 0x44 0x55 0x66 status 0x2F. A clear resets confirmedDTC (bit 3)
       to 0, and it comes back only when the OEM confirmation threshold is reached again, not 0.3 s later.
       Both DTCs have bit 3 set, so ECU B kept its memory.
 
@@ -104,23 +104,23 @@ levels:
       - 8.200 7E0 03 19 02 FF
       - 8.209 7E8 ?? ?? ?? ?? ?? ?? ?? ??
     question: >
-      The fault behind DTC 12 34 56 stays present the whole time, and its monitor runs every 100 ms. What
+      The fault behind DTC 0x12 0x34 0x56 stays present the whole time, and its monitor runs every 100 ms. What
       are the exact bytes of ECU A's last response (the ?? frame)?
     options:
-      A: "`07 59 02 FF 12 34 56 50`"
-      B: "`07 59 02 FF 12 34 56 27`"
-      C: "`07 59 02 FF 12 34 56 2F`"
-      D: "`07 59 02 FF 12 34 56 00`"
+      A: "`0x07 0x59 0x02 0xFF 0x12 0x34 0x56 0x50`"
+      B: "`0x07 0x59 0x02 0xFF 0x12 0x34 0x56 0x27`"
+      C: "`0x07 0x59 0x02 0xFF 0x12 0x34 0x56 0x2F`"
+      D: "`0x07 0x59 0x02 0xFF 0x12 0x34 0x56 0x00`"
     answer: A
     reasoning: >
-      1.309: before anything, the DTC has status 2F (bits 0, 1, 2, 3, 5: failing, confirmed). 1.609: `C5 02`,
-      DTC setting is off, so ECU A stops updating status bits. 1.900: the clear answers `78` (still erasing),
-      then `54` at 2.480. A clear still works while DTC setting is off and sets every status to 50
+      1.309: before anything, the DTC has status 0x2F (bits 0, 1, 2, 3, 5: failing, confirmed). 1.609: `0xC5 0x02`,
+      DTC setting is off, so ECU A stops updating status bits. 1.900: the clear answers `0x78` (still erasing),
+      then `0x54` at 2.480. A clear still works while DTC setting is off and sets every status to 0x50
       (bit 4 testNotCompletedSinceLastClear + bit 6 testNotCompletedThisOperationCycle). The monitor keeps
-      failing, but with DTC setting off it cannot change the bits, so no 27. 5.900: `10 03` again is
+      failing, but with DTC setting off it cannot change the bits, so no 0x27. 5.900: `0x10 0x03` again is
       extended to extended: security would lock, but DTC setting stays off. The gaps between requests (2.0 s,
       2.0 s, 2.0 s, 0.3 s) stay inside S3, so ECU A never drops to default (which would switch DTC setting
-      back on). Mask FF matches 50 (50 AND FF = 50), so the DTC is listed: `07 59 02 FF 12 34 56 50`.
+      back on). Mask 0xFF matches 0x50 (0x50 AND 0xFF = 0x50), so the DTC is listed: `0x07 0x59 0x02 0xFF 0x12 0x34 0x56 0x50`.
 
   - level: 5
     id: cd-uds-dtc-L5
@@ -148,18 +148,18 @@ levels:
       - 4.815 7E9 07 59 02 FF 11 22 33 50
     question: One ECU response in this log breaks ISO 14229-1. Which one?
     options:
-      A: "ECU B at 4.511: it lists DTC 11 22 33 with status 50 for mask 09"
-      B: "ECU A at 4.509: DTC 12 34 56 must not come back after a clear until the next operation cycle"
+      A: "ECU B at 4.511: it lists DTC 0x11 0x22 0x33 with status 0x50 for mask 0x09"
+      B: "ECU A at 4.509: DTC 0x12 0x34 0x56 must not come back after a clear until the next operation cycle"
       C: "ECU A at 3.412: after one NRC 0x78 the final response must follow; a second 0x78 is not allowed"
-      D: "ECU A at 4.813: DTC AB CD EF with status 50 must not be listed right after a clear"
+      D: "ECU A at 4.813: DTC 0xAB 0xCD 0xEF with status 0x50 must not be listed right after a clear"
     answer: A
     reasoning: >
-      1.000: functional read with mask 09. ECU A answers 11 bytes in two frames (12 34 56 / 2F,
-      AB CD EF / 08), ECU B one DTC (11 22 33 / 09). 1.400: functional clear. ECU B answers `54` at once.
-      ECU A answers `78` after 12 ms (within P2), again 2.0 s later and `54` 0.688 s later: each 0x78
-      restarts P2*, and repeated 0x78 are allowed, so C is wrong. 4.500: read with mask 09 again. ECU A
-      lists 12 34 56 with 27 (bits 0, 1, 2, 5): the fault is still present and failed again after the clear,
-      which is correct, so B is wrong. ECU B lists 11 22 33 with 50: 50 AND 09 = 00, no common bit, so ECU B
-      must not list this DTC; the correct answer is `03 59 02 FF`. 4.800: with mask FF every status that
-      is not 00 matches, so ECU A listing AB CD EF / 50 and ECU B listing 11 22 33 / 50 is correct, and D is
+      1.000: functional read with mask 0x09. ECU A answers 11 bytes in two frames (0x12 0x34 0x56 / 0x2F,
+      0xAB 0xCD 0xEF / 0x08), ECU B one DTC (0x11 0x22 0x33 / 0x09). 1.400: functional clear. ECU B answers `0x54` at once.
+      ECU A answers `0x78` after 12 ms (within P2), again 2.0 s later and `0x54` 0.688 s later: each 0x78
+      restarts P2*, and repeated 0x78 are allowed, so C is wrong. 4.500: read with mask 0x09 again. ECU A
+      lists 0x12 0x34 0x56 with 0x27 (bits 0, 1, 2, 5): the fault is still present and failed again after the clear,
+      which is correct, so B is wrong. ECU B lists 0x11 0x22 0x33 with 0x50: 0x50 AND 0x09 = 0x00, no common bit, so ECU B
+      must not list this DTC; the correct answer is `0x03 0x59 0x02 0xFF`. 4.800: with mask 0xFF every status that
+      is not 0x00 matches, so ECU A listing 0xAB 0xCD 0xEF / 0x50 and ECU B listing 0x11 0x22 0x33 / 0x50 is correct, and D is
       wrong. The defect is ECU B's answer at 4.511.

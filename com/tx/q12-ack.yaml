@@ -3,9 +3,9 @@ track: COM
 skill: com/ack
 title: CAN ACK
 config:
-  - "Classic CAN, 500 kbit/s. One try of 2B0 that ends in an error frame takes about 0.27 ms."
-  - "ECU A sends 2B0 every 10 ms, DLC 8, payload 10 00 00 00 00 00 00 00."
-  - "ECU B sends 1A0 every 10 ms (E2E: byte 0 CRC, byte 1 counter). ECU C only receives."
+  - "Classic CAN, 500 kbit/s. One try of 0x2B0 that ends in an error frame takes about 0.27 ms."
+  - "ECU A sends 0x2B0 every 10 ms, DLC 8, payload 0x10 0x00 0x00 0x00 0x00 0x00 0x00 0x00."
+  - "ECU B sends 0x1A0 every 10 ms (E2E: byte 0 CRC, byte 1 counter). ECU C only receives."
   - "CANoe logs the bus. In listen-only mode it sends nothing: no ACK, no error flags."
 levels:
   - level: 1
@@ -20,11 +20,11 @@ levels:
       - {l: "0.020660 ErrorFrame", hl: true}
       - {l: "0.020930 ErrorFrame", hl: true}
       - {l: "0.021200 ErrorFrame", hl: true}
-    question: "Bench: ECU A, ECU C and CANoe in listen-only. At 0.015 s ECU C is unplugged. Why does the log show error frames every 0.27 ms instead of 2B0 every 10 ms?"
+    question: "Bench: ECU A, ECU C and CANoe in listen-only. At 0.015 s ECU C is unplugged. Why does the log show error frames every 0.27 ms instead of 0x2B0 every 10 ms?"
     options:
-      A: "ECU A is bus-off and sends error frames instead of 2B0"
-      B: "Nobody drives the ACK slot dominant. ECU A sees an ACK error, sends an error frame and sends 2B0 again at once."
-      C: "CANoe cannot decode 2B0 any more and logs each frame as an error"
+      A: "ECU A is bus-off and sends error frames instead of 0x2B0"
+      B: "Nobody drives the ACK slot dominant. ECU A sees an ACK error, sends an error frame and sends 0x2B0 again at once."
+      C: "CANoe cannot decode 0x2B0 any more and logs each frame as an error"
       D: "ECU C's input stage is open, so every receiver gets a CRC error"
     answer: B
     reasoning: >
@@ -43,10 +43,10 @@ levels:
       - "1.010000 1A0 59 01 13 88 00 00 00 00"
       - {l: "1.010400 2B0 10 00 00 00 00 00 00 00", hl: true}
       - "1.020000 1A0 BE 02 13 88 00 00 00 00"
-    question: ECU C needs 2B0 but its software has hung and reads nothing. ECU B receives fine. The log shows no error frames. Why does ECU A not notice that ECU C lost 2B0?
+    question: ECU C needs 0x2B0 but its software has hung and reads nothing. ECU B receives fine. The log shows no error frames. Why does ECU A not notice that ECU C lost 0x2B0?
     options:
       A: "ECU A notices: it counts one ACK bit per receiver and reports one missing"
-      B: "ECU C sends an error frame for every 2B0 it misses, but CANoe filters them"
+      B: "ECU C sends an error frame for every 0x2B0 it misses, but CANoe filters them"
       C: "Any node with a good CRC drives the ACK slot, ECU C's controller and ECU B included. ACK only says at least one node got the frame, not who used it."
       D: "ACK is only checked at start-up, not on every frame"
     answer: C

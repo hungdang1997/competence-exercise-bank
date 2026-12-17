@@ -16,8 +16,8 @@ variants:
     learn_ref: com/tx/can-frame#crc
     spec_ref: "Training requirement REQ-CRC-01; CRC-8 SAE J1850"
     requirements:
-      - "REQ-CRC-01: Byte 0 of `2D0` is CRC-8 SAE J1850 over bytes 1–7. Polynomial `1D`, start value `FF`, final XOR `FF`."
-    task: "Compute the CRC of each `2D0`. Which frame carries a wrong CRC?"
+      - "REQ-CRC-01: Byte 0 of `0x2D0` is CRC-8 SAE J1850 over bytes 1–7. Polynomial `0x1D`, start value `0xFF`, final XOR `0xFF`."
+    task: "Compute the CRC of each `0x2D0`. Which frame carries a wrong CRC?"
     code:
       lang: python
       text: |
@@ -43,17 +43,17 @@ variants:
       C: "5.040000"
       D: "None"
     answer: C
-    reasoning: "The CRC over `03 10 01 02 00 00 00` is `B4`, but the frame carries `B0`. That is one bit different (bit 2), which is typical of a corrupted CRC value, not of a wrong algorithm. The other frames match: `D0`, `91` and `88`."
+    reasoning: "The CRC over `0x03 0x10 0x01 0x02 0x00 0x00 0x00` is `0xB4`, but the frame carries `0xB0`. That is one bit different (bit 2), which is typical of a corrupted CRC value, not of a wrong algorithm. The other frames match: `0xD0`, `0x91` and `0x88`."
 
   - id: com-topic-crc-2
     level: 4
     title: "CRC-8, lookup table (CAPL)"
     tags: [crc8-table]
     learn_ref: com/tx/can-frame#crc
-    spec_ref: "Training requirement REQ-CRC-02; CRC-8 poly 07, table method"
+    spec_ref: "Training requirement REQ-CRC-02; CRC-8 poly 0x07, table method"
     requirements:
-      - "REQ-CRC-02: Byte 7 of `2D1` is CRC-8 over bytes 0–6. Polynomial `07`, start value `00`, no final XOR, computed with the table below."
-    task: "Compute the CRC of each `2D1`. Which frame carries a wrong CRC, and what is the most likely cause?"
+      - "REQ-CRC-02: Byte 7 of `0x2D1` is CRC-8 over bytes 0–6. Polynomial `0x07`, start value `0x00`, no final XOR, computed with the table below."
+    task: "Compute the CRC of each `0x2D1`. Which frame carries a wrong CRC, and what is the most likely cause?"
     code:
       lang: capl
       text: |
@@ -100,8 +100,8 @@ variants:
       D: "None: two equal CRCs in a row are normal"
     answer: A
     reasoning:
-      - "The CRC over `20 06 00 00 3D 00 01` is `20`, but the frame carries `30`, which is the CRC of the frame at 6.000."
-      - "The ECU updated the signal (byte 4: `3C` → `3D`) after it had computed the CRC."
+      - "The CRC over `0x20 0x06 0x00 0x00 0x3D 0x00 0x01` is `0x20`, but the frame carries `0x30`, which is the CRC of the frame at 6.000."
+      - "The ECU updated the signal (byte 4: `0x3C` → `0x3D`) after it had computed the CRC."
       - "The table method gives the same result as the bitwise method: one table lookup replaces the 8 shift steps."
 
   - id: com-topic-crc-3
@@ -111,8 +111,8 @@ variants:
     learn_ref: com/tx/can-frame#crc
     spec_ref: "Training requirement REQ-CRC-03; CRC-16/CCITT-FALSE"
     requirements:
-      - "REQ-CRC-03: Bytes 0–1 of `2D2` are CRC-16/CCITT-FALSE over bytes 2–7. Polynomial `1021`, start value `FFFF`, no final XOR. The high byte is sent first (byte 0)."
-    task: "Compute the CRC of each `2D2`. Which frame breaks REQ-CRC-03?"
+      - "REQ-CRC-03: Bytes 0–1 of `0x2D2` are CRC-16/CCITT-FALSE over bytes 2–7. Polynomial `0x1021`, start value `0xFFFF`, no final XOR. The high byte is sent first (byte 0)."
+    task: "Compute the CRC of each `0x2D2`. Which frame breaks REQ-CRC-03?"
     code:
       lang: python
       text: |
@@ -138,7 +138,7 @@ variants:
       C: "7.060000"
       D: "None"
     answer: C
-    reasoning: "For `00 67 01 00 00 00` the CRC is `06AC`, so byte 0 must be `06` and byte 1 `AC`. The frame carries `AC 06`: the value is right, but the byte order is swapped (low byte first). A tester that only compares the value without checking the byte order misses this; a receiver that follows the spec rejects every such frame."
+    reasoning: "For `0x00 0x67 0x01 0x00 0x00 0x00` the CRC is `0x06AC`, so byte 0 must be `0x06` and byte 1 `0xAC`. The frame carries `0xAC 0x06`: the value is right, but the byte order is swapped (low byte first). A tester that only compares the value without checking the byte order misses this; a receiver that follows the spec rejects every such frame."
 
   - id: com-topic-crc-4
     level: 4
@@ -147,8 +147,8 @@ variants:
     learn_ref: com/tx/can-frame#crc
     spec_ref: "Training requirement REQ-CRC-04; AUTOSAR E2E Profile 1"
     requirements:
-      - "REQ-CRC-04: Byte 0 of `2B0` is the AUTOSAR E2E Profile 1 CRC: CRC-8 SAE J1850 polynomial `1D`, start value `00`, no final XOR. It is computed over the Data ID low byte, then the Data ID high byte, then bytes 1–7. The Data ID of `2B0` is `1B20` and is not sent."
-    task: "Compute the CRC of each `2B0`. Which frame carries a wrong CRC?"
+      - "REQ-CRC-04: Byte 0 of `0x2B0` is the AUTOSAR E2E Profile 1 CRC: CRC-8 SAE J1850 polynomial `0x1D`, start value `0x00`, no final XOR. It is computed over the Data ID low byte, then the Data ID high byte, then bytes 1–7. The Data ID of `0x2B0` is `0x1B20` and is not sent."
+    task: "Compute the CRC of each `0x2B0`. Which frame carries a wrong CRC?"
     code:
       lang: python
       text: |
@@ -174,8 +174,8 @@ variants:
       D: "All four: the CRC does not match bytes 1–7"
     answer: B
     reasoning:
-      - "At 8.040 the CRC `70` belongs to the payload `07 02 03 20 …`, but the frame carries `… 03 21 …`: the signal changed after the CRC was computed."
-      - "With `03 21` the CRC would be `ED`."
+      - "At 8.040 the CRC `0x70` belongs to the payload `0x07 0x02 0x03 0x20 …`, but the frame carries `… 0x03 0x21 …`: the signal changed after the CRC was computed."
+      - "With `0x03 0x21` the CRC would be `0xED`."
       - "Option D is what you get if you leave out the Data ID: then none of the frames matches."
 
   - id: com-topic-crc-5
@@ -185,8 +185,8 @@ variants:
     learn_ref: com/tx/can-frame#crc
     spec_ref: "Training requirement REQ-CRC-01; CRC-8 SAE J1850"
     requirements:
-      - "REQ-CRC-01: Byte 0 of `2D3` is CRC-8 SAE J1850 over bytes 1–7. Polynomial `1D`, start value `FF`, final XOR `FF`."
-    task: "All four `2D3` frames fail the check. Change the reference code to test each candidate bug. Which bug in ECU A explains all four frames?"
+      - "REQ-CRC-01: Byte 0 of `0x2D3` is CRC-8 SAE J1850 over bytes 1–7. Polynomial `0x1D`, start value `0xFF`, final XOR `0xFF`."
+    task: "All four `0x2D3` frames fail the check. Change the reference code to test each candidate bug. Which bug in ECU A explains all four frames?"
     code:
       lang: capl
       text: |
@@ -213,12 +213,12 @@ variants:
       - "9.060000 1 2D3 Rx 8 18 04 00 11 00 00 00 00"
     options:
       A: "ECU A computes over bytes 1–6 only"
-      B: "ECU A leaves out the final XOR with `FF`"
-      C: "ECU A starts with `00` instead of `FF`"
+      B: "ECU A leaves out the final XOR with `0xFF`"
+      C: "ECU A starts with `0x00` instead of `0xFF`"
       D: "ECU A processes the bytes in reverse order"
     answer: B
     reasoning:
-      - "The correct CRCs are `B9`, `5E`, `69` and `E7`."
-      - "The frames carry `46`, `A1`, `96` and `18`: each is the correct value XOR `FF`. Removing `^ 0xFF` from the reference code reproduces all four."
+      - "The correct CRCs are `0xB9`, `0x5E`, `0x69` and `0xE7`."
+      - "The frames carry `0x46`, `0xA1`, `0x96` and `0x18`: each is the correct value XOR `0xFF`. Removing `^ 0xFF` from the reference code reproduces all four."
       - "The other three candidates match none of the frames."
       - "A fixed XOR pattern between the received and the computed values points to a parameter error, not to corrupted data."

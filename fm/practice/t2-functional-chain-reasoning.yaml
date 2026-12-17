@@ -10,11 +10,10 @@ config: ['ECU A checks 0x1A0 every 10 ms. A check fails if no 0x1A0 arrived sinc
     PASSED after 5 good checks in a row. The debounce counter moves by 2 per check (step size 2): −5, −3, −1, +1, +3, +5.', 'Enable conditions (XCP `_Dem_EnCoAllStates._isActive`)
     is one decimal value, one bit per EC (bit 0: EC_SUPPLY_9V_16V, bit 1: EC_IGNITION_ON, see Dem_Cfg.h under the EC logic). A bit value of 1 means the EC unblocks
     fault entry; 0 means it blocks. While ECG_COM blocks fault entry, no check runs: the debounce counter keeps its value.', 'DTC status (training): FAILED sets bits
-    0, 1, 2, 3, 5 (`0x2F`); PASSED clears bit 0 (`0x2E`) for a reversible fault (RE). An irreversible fault (IR) does not heal at PASSED: testFailed stays 1 (`0x2F`)
-    until the first passed test in a later operation cycle, which clears bits 0 and 6 (`0x2C`). The FID follows testFailed. IG on starts a new operation cycle: bit
-    6 testNotCompletedThisOperationCycle is set and bit 1 testFailedThisOperationCycle is cleared; the first check that runs in the cycle clears bit 6. A new cycle
-    does not restart the debounce counter.', 'Read DTC: request `0x19 0x02 0xFF`; ECU A answers `0x59 0x02 0xFF` and, if the DTC has a status other than `0x00`, `0xC1
-    0x01 0x87` plus its status byte.']
+    0, 1, 2, 3, 5 (`0x2F`); PASSED clears bit 0 (`0x2E`) for a reversible fault. An irreversible fault does not heal at PASSED: testFailed stays 1 (`0x2F`) until
+    the first passed test in a later operation cycle, which clears bits 0 and 6 (`0x2C`). The FID follows testFailed. IG on starts a new operation cycle: bit 6 testNotCompletedThisOperationCycle
+    is set and bit 1 testFailedThisOperationCycle is cleared; the first check that runs in the cycle clears bit 6. A new cycle does not restart the debounce counter.',
+  'Read DTC: request `0x19 0x02 0xFF`; ECU A answers `0x59 0x02 0xFF` and, if the DTC has a status other than `0x00`, `0xC1 0x01 0x87` plus its status byte.']
 variants:
 - id: fm-reason-1
   level: 2
@@ -25,16 +24,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -71,16 +70,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -262,7 +261,8 @@ variants:
   answer: B
   reasoning: ['Checks 110, 120, 130 fail → debounce counter −3, −1, +1.', 'Checks 140, 150 pass → each good check −2 → −1, −3 (a good check lowers the debounce counter,
       it does not reset it: chart C resets to −5; it is not ignored either: chart A).', 'Checks 160 to 190 fail → −1, +1, +3, +5 → FAILED at 190 ms, testFailed 1,
-      ACC inhibited.', 0x1A0 back → checks 210 to 250 pass → +3 … −5 → PASSED at 250 ms → ACC permitted again (RE). Chart D steps by 1 and never reaches +5.]
+      ACC inhibited.', 0x1A0 back → checks 210 to 250 pass → +3 … −5 → PASSED at 250 ms → reversible fault → testFailed 0 → ACC permitted again. Chart D steps by
+      1 and never reaches +5.]
 - id: fm-reason-3
   level: 3
   title: Four Read DTC answers
@@ -272,16 +272,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -324,16 +324,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -400,16 +400,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -675,16 +675,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -752,16 +752,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -982,16 +982,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -1028,16 +1028,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (IR), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Irreversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:
@@ -1053,8 +1053,8 @@ variants:
       needs: [EC_IGNITION_ON]
     - name: ECG_INTERNAL
       needs: [EC_SUPPLY_9V_16V]
-  task: The fault is irreversible (IR in the fault row). 0x1A0 is missing from 50 to 200 ms. The CAN signal IG goes off at 300 ms and on at 340 ms. The supply drops
-    to about 8.6 V at 400 ms and is back at 12 V at 700 ms. Which reaction chart is right?
+  task: The fault type is Irreversible. 0x1A0 is missing from 50 to 200 ms. The CAN signal IG goes off at 300 ms and on at 340 ms. The supply drops to about 8.6 V
+    at 400 ms and is back at 12 V at 700 ms. Which reaction chart is right?
   charts:
     A:
       type: fmchart
@@ -1305,16 +1305,16 @@ variants:
     type: faulttable
     formats:
     - name: JOEM format
-      groups: [['', 4], [DTC ID, 2], ['', 4], [Function, 3]]
+      groups: [['', 4], [DTC ID, 2], ['', 5], [Function, 3]]
       head: [Fault name, FID, Frame and cycle time, Safety integrity, DTC, FTB, DTC name, Enable condition (AND condition), Failure condition, Normal return condition,
-        ACC, CC, LKA]
+        Fault type, ACC, CC, LKA]
       notes: ['[[Enable condition (AND condition)]]: ECG_COM, defined in the EC logic table.', '[[Failure condition]] / [[Normal return condition]]: failed / good
-          checks in a row for FAILED / PASSED.', '[[ACC]]: the FID of the function and the fault type: RE / IR = the fault is reversible / irreversible; the FID follows
-          the fault state (testFailed). A reversible fault heals at PASSED. An irreversible fault does not heal at PASSED: testFailed stays 1 until the first passed
-          test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle and bit 0 testFailed both 0: the cycle has a test result, and it passed);
-          - = not affected.']
+          checks in a row for FAILED / PASSED.', '[[Fault type]]: whether the fault heals in the same ignition cycle. Reversible: testFailed goes 0 as soon as the
+          debounce counter reaches −5 (PASSED). Irreversible: testFailed stays 1 until the first passed test in a later ignition cycle (status bit 6 testNotCompletedThisOperationCycle
+          and bit 0 testFailed both 0: that cycle has a test result, and it passed).', '[[ACC]]: the FID the fault inhibits; - = not affected. The FID follows the
+          fault state: inhibited while testFailed is 1, permitted when it is 0.']
       rows: [[ECU_B_1A0_Timeout, FID_ACC, 'ECU_B_1A0: 10 ms', QM, '`0xC101`', '`0x87`', DTC_ECU_B_LOST_COMM, ECG_COM, 0x1A0 not received at 5 consecutive 10 ms checks
-            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., FID_ACC (RE), '-', '-']]
+            (50 ms)., 0x1A0 received at 5 consecutive 10 ms checks (50 ms)., Reversible, FID_ACC, '-', '-']]
   ec:
     type: eclogic
     conditions:

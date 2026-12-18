@@ -222,3 +222,320 @@ variants:
       - "The frames carry `0x46`, `0xA1`, `0x96` and `0x18`: each is the correct value XOR `0xFF`. Removing `^ 0xFF` from the reference code reproduces all four."
       - "The other three candidates match none of the frames."
       - "A fixed XOR pattern between the received and the computed values points to a parameter error, not to corrupted data."
+
+  - id: com-topic-crc-6
+    level: 3
+    title: "CRC-8 poly 0x07, bitwise (Python)"
+    tags: [crc8-07]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-02; CRC-8 poly 0x07"
+    requirements:
+      - "REQ-CRC-02: Byte 7 of `0x2D1` is CRC-8 over bytes 0–6. Polynomial `0x07`, start value `0x00`, no final XOR."
+    task: "Compute the CRC of each `0x2D1`. Which frame carries a wrong CRC?"
+    code:
+      lang: python
+      text: |
+        def crc8_07(data):
+            crc = 0x00
+            for byte in data:
+                crc ^= byte
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x07) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+            return crc
+
+        # check: crc8_07(b"123456789") == 0xF4
+    crc_check: {algo: crc8-07-tail, ids: [2D1]}
+    crc_bad: [3]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "18.000000 1 2D1 Rx 8 21 04 03 12 0C 12 01 B7"
+      - "18.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "18.010000 1 2B0 Rx 8 71 09 02 03 20 00 00 00"
+      - "18.020000 1 2D1 Rx 8 21 05 03 13 0C 13 01 8D"
+      - "18.030000 1 2B0 Rx 8 96 0A 02 03 20 00 00 00"
+      - "18.040000 1 2D1 Rx 8 21 06 03 14 0C 15 01 FA"
+      - "18.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "18.050000 1 2B0 Rx 8 CB 0B 02 03 20 00 00 00"
+      - "18.060000 1 2D1 Rx 8 21 07 03 15 0C 16 01 FA"
+      - "18.070000 1 2B0 Rx 8 45 0C 02 03 20 00 00 00"
+      - "18.080000 1 2D1 Rx 8 21 08 03 16 0C 17 01 45"
+      - "18.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "18.090000 1 2B0 Rx 8 18 0D 02 03 20 00 00 00"
+      - "18.100000 1 2D1 Rx 8 21 09 03 16 0C 19 01 BA"
+    options:
+      A: "18.060000: it carries the same CRC as the frame before, although its data changed"
+      B: "18.020000"
+      C: "18.100000"
+      D: "None"
+    answer: B
+    reasoning:
+      - "Only the `0x2D1` rows count; `0x2B0` and `0x3C0` are other messages."
+      - "The CRC over `0x21 0x05 0x03 0x13 0x0C 0x13 0x01` is `0x9D`, but the frame at 18.020000 carries `0x8D`: one bit different (bit 4)."
+      - "The frames at 18.040000 and 18.060000 both carry `0xFA`, and both are correct: an 8-bit CRC has only 256 values, so two different payloads can share one. A repeated CRC is a hint to check, not a fault by itself."
+      - "The other frames match: `0xB7`, `0xFA`, `0xFA`, `0x45`, `0xBA`."
+
+  - id: com-topic-crc-7
+    level: 3
+    title: "CRC-16 CCITT (CAPL)"
+    tags: [crc16]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-03; CRC-16/CCITT-FALSE"
+    requirements:
+      - "REQ-CRC-03: Bytes 0–1 of `0x2D2` are CRC-16/CCITT-FALSE over bytes 2–7. Polynomial `0x1021`, start value `0xFFFF`, no final XOR. The high byte is sent first (byte 0)."
+    task: "Compute the CRC of each `0x2D2`. Which frame breaks REQ-CRC-03?"
+    code:
+      lang: capl
+      text: |
+        word Crc16Ccitt(byte data[], int len)
+        {
+          word crc;
+          int i, b;
+          crc = 0xFFFF;
+          for (i = 0; i < len; i++) {
+            crc ^= (word)data[i] << 8;
+            for (b = 0; b < 8; b++) {
+              if (crc & 0x8000) crc = (crc << 1) ^ 0x1021;
+              else              crc = crc << 1;
+            }
+          }
+          return crc;
+        }
+        // check: "123456789" gives 0x29B1
+    crc_check: {algo: crc16-ccitt, ids: [2D2]}
+    crc_bad: [10]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "19.000000 1 2D2 Rx 8 05 53 00 98 01 03 00 00"
+      - "19.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "19.010000 1 2B0 Rx 8 FE 00 02 03 20 00 00 00"
+      - "19.020000 1 2D2 Rx 8 2A 92 00 99 01 04 00 00"
+      - "19.030000 1 2B0 Rx 8 A3 01 02 03 20 00 00 00"
+      - "19.040000 1 2D2 Rx 8 F3 70 00 9A 01 05 00 00"
+      - "19.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "19.050000 1 2B0 Rx 8 44 02 02 03 20 00 00 00"
+      - "19.060000 1 2D2 Rx 8 00 71 00 9B 01 06 00 00"
+      - "19.070000 1 2B0 Rx 8 19 03 02 03 20 00 00 00"
+      - "19.080000 1 2D2 Rx 8 50 91 00 9C 01 07 00 00"
+      - "19.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "19.090000 1 2B0 Rx 8 97 04 02 03 20 00 00 00"
+      - "19.100000 1 2D2 Rx 8 D6 F5 00 9D 01 08 00 00"
+      - "19.110000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+    options:
+      A: "19.060000: a CRC high byte of `0x00` means the CRC was not computed"
+      B: "19.020000"
+      C: "None"
+      D: "19.080000"
+    answer: D
+    reasoning:
+      - "Only the `0x2D2` rows count; `0x2B0` and `0x3C0` are other messages."
+      - "For `0x00 0x9C 0x01 0x07 0x00 0x00` the CRC is `0x5095`, so byte 0 must be `0x50` and byte 1 `0x95`. The frame at 19.080000 carries `0x50 0x91`: the high byte is right, the low byte is one bit off (bit 2)."
+      - "At 19.060000 the CRC is `0x0071`, and the frame carries `0x00 0x71`: correct. A `0x00` byte is a normal CRC value (1 in 256 frames), so A is wrong."
+      - "The other frames match: `0x0553`, `0x2A92`, `0xF370`, `0x0071`, `0xD6F5`."
+
+  - id: com-topic-crc-8
+    level: 4
+    title: "E2E Profile 1: CRC and counter together (Python)"
+    tags: [e2e-p1, alive-counter]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-04, 05; AUTOSAR E2E Profile 1"
+    requirements:
+      - "REQ-CRC-04: Byte 0 of `0x2B0` is the AUTOSAR E2E Profile 1 CRC: CRC-8 SAE J1850 polynomial `0x1D`, start value `0x00`, no final XOR. It is computed over the Data ID low byte, then the Data ID high byte, then bytes 1–7. The Data ID of `0x2B0` is `0x1B20` and is not sent."
+      - "REQ-CRC-05: The alive counter of `0x2B0` (byte 1, bits 0–3) goes up by exactly 1 in every new frame: 0 to 14, then 0."
+    task: "Check the CRC and the alive counter of each `0x2B0`. Which statement is right?"
+    code:
+      lang: python
+      text: |
+        def crc8_e2e_p1(payload, data_id):
+            crc = 0x00
+            for byte in [data_id & 0xFF, data_id >> 8] + list(payload):
+                crc ^= byte
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x1D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+            return crc
+
+        # usage: crc8_e2e_p1(bytes.fromhex("05 02 03 20 00 00 00"), 0x1B20) == 0xCA
+    crc_check: {algo: j1850, ids: [2D0]}
+    crc_bad: [8]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "20.000000 1 2B0 Rx 8 19 03 02 03 20 00 00 00"
+      - "20.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "20.010000 1 2D0 Rx 8 D0 01 10 00 7F 00 00 00"
+      - "20.020000 1 2B0 Rx 8 97 04 02 03 20 00 00 00"
+      - "20.040000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+      - "20.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "20.050000 1 2D0 Rx 8 37 02 10 00 7F 00 00 00"
+      - "20.060000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+      - "20.080000 1 2B0 Rx 8 AB 06 02 03 20 00 00 00"
+      - "20.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "20.090000 1 2D0 Rx 8 6A 03 10 00 7F 00 00 00"
+      - "20.100000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
+      - "20.120000 1 2B0 Rx 8 2C 08 02 03 20 00 00 00"
+    options:
+      A: "Only 20.080000 is wrong: its CRC does not match"
+      B: "Only 20.060000 is wrong: it carries the same CRC as the frame before"
+      C: "20.060000 repeats the counter, although its CRC is correct; 20.080000 carries a wrong CRC"
+      D: "20.060000 and 20.080000 both carry a wrong CRC"
+    answer: C
+    reasoning:
+      - "The frame at 20.060000 is an exact copy of the one at 20.040000: counter 5, CRC `0xCA`. The CRC is correct for its bytes, but the counter does not go up, which breaks REQ-CRC-05. A correct CRC only proves the bytes are intact, not that the frame is new."
+      - "At 20.080000 the CRC over Data ID + `0x06 0x02 0x03 0x20 0x00 0x00 0x00` is `0x2D`, but the frame carries `0xAB`. `0xAB` is the CRC of bytes 1–7 without the Data ID: ECU A left the Data ID out for this frame."
+      - "`0x2D0` and `0x3C0` are other messages; the task is about `0x2B0` only."
+
+  - id: com-topic-crc-9
+    level: 4
+    title: "Two messages, two CRCs (Python)"
+    tags: [crc8-j1850, crc8-07]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-01, 02; CRC-8 SAE J1850, CRC-8 poly 0x07"
+    requirements:
+      - "REQ-CRC-01: Byte 0 of `0x2D0` is CRC-8 SAE J1850 over bytes 1–7. Polynomial `0x1D`, start value `0xFF`, final XOR `0xFF`."
+      - "REQ-CRC-02: Byte 7 of `0x2D1` is CRC-8 over bytes 0–6. Polynomial `0x07`, start value `0x00`, no final XOR."
+    task: "Compute the CRC of each `0x2D0` and `0x2D1` with its own algorithm. Which frame carries a wrong CRC?"
+    code:
+      lang: python
+      text: |
+        def crc8_j1850(data):            # 0x2D0: byte 0 over bytes 1-7
+            crc = 0xFF
+            for byte in data:
+                crc ^= byte
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x1D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+            return crc ^ 0xFF
+
+        def crc8_07(data):               # 0x2D1: byte 7 over bytes 0-6
+            crc = 0x00
+            for byte in data:
+                crc ^= byte
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x07) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+            return crc
+
+        # check: crc8_j1850(b"123456789") == 0x4B, crc8_07(b"123456789") == 0xF4
+    crc_check: {algo: j1850, ids: [2D0]}
+    crc_bad: [7]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "21.000000 1 2D0 Rx 8 19 21 10 00 80 00 00 00"
+      - "21.005000 1 2B0 Rx 8 44 02 02 03 20 00 00 00"
+      - "21.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "21.010000 1 2D1 Rx 8 20 04 00 00 40 00 01 84"
+      - "21.020000 1 2D0 Rx 8 44 22 10 00 83 00 00 00"
+      - "21.025000 1 2B0 Rx 8 19 03 02 03 20 00 00 00"
+      - "21.030000 1 2D1 Rx 8 20 05 00 00 41 00 01 C6"
+      - "21.040000 1 2D0 Rx 8 CB 23 10 00 86 00 00 00"
+      - "21.045000 1 2B0 Rx 8 97 04 02 03 20 00 00 00"
+      - "21.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "21.050000 1 2D1 Rx 8 20 06 00 00 42 00 01 00"
+      - "21.060000 1 2D0 Rx 8 2C 24 10 00 89 00 00 00"
+      - "21.065000 1 2B0 Rx 8 CA 05 02 03 20 00 00 00"
+      - "21.070000 1 2D1 Rx 8 20 07 00 00 43 00 01 42"
+    options:
+      A: "`0x2D0` at 21.040000"
+      B: "`0x2D1` at 21.050000: a CRC of `0x00` means the CRC was not computed"
+      C: "All `0x2D1` frames: byte 0 does not match CRC-8 SAE J1850 over bytes 1–7"
+      D: "`0x2D0` at 21.040000 and `0x2D1` at 21.050000"
+    answer: A
+    reasoning:
+      - "`0x2D0`: the CRC over `0x23 0x10 0x00 0x86 0x00 0x00 0x00` is `0xCA`, but the frame at 21.040000 carries `0xCB` (bit 0 flipped). The other `0x2D0` frames match."
+      - "`0x2D1`: the CRC sits in byte 7 and uses polynomial `0x07`. At 21.050000 the CRC over `0x20 0x06 0x00 0x00 0x42 0x00 0x01` really is `0x00`. `0x00` is one of the 256 normal values, so B and D are wrong."
+      - "C applies the `0x2D0` rule to `0x2D1`: wrong byte, wrong polynomial. Each message has its own CRC requirement; pick the right one per ID before you compute."
+
+  - id: com-topic-crc-10
+    level: 5
+    title: "Every CRC-16 fails: find the bug (Python)"
+    tags: [crc-parameters, crc16]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-03; CRC-16/CCITT-FALSE"
+    requirements:
+      - "REQ-CRC-03: Bytes 0–1 of `0x2D2` are CRC-16/CCITT-FALSE over bytes 2–7. Polynomial `0x1021`, start value `0xFFFF`, no final XOR. The high byte is sent first (byte 0)."
+    task: "All six `0x2D2` frames fail the check. Change the reference code to test each candidate bug. Which bug in ECU A explains all six frames?"
+    code:
+      lang: python
+      text: |
+        def crc16_ccitt(data):
+            crc = 0xFFFF
+            for byte in data:
+                crc ^= byte << 8
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x1021) & 0xFFFF if crc & 0x8000 else (crc << 1) & 0xFFFF
+            return crc
+
+        # check: crc16_ccitt(b"123456789") == 0x29B1
+    crc_check: {algo: crc16-ccitt, ids: [2D2]}
+    crc_bad: [0, 3, 5, 8, 10, 13]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "22.000000 1 2D2 Rx 8 F3 E8 01 2C 01 10 00 00"
+      - "22.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "22.010000 1 2B0 Rx 8 70 07 02 03 20 00 00 00"
+      - "22.020000 1 2D2 Rx 8 59 B9 01 2D 01 10 00 00"
+      - "22.030000 1 2B0 Rx 8 2C 08 02 03 20 00 00 00"
+      - "22.040000 1 2D2 Rx 8 80 5B 01 2E 01 11 00 00"
+      - "22.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "22.050000 1 2B0 Rx 8 71 09 02 03 20 00 00 00"
+      - "22.060000 1 2D2 Rx 8 2A 0A 01 2F 01 11 00 00"
+      - "22.070000 1 2B0 Rx 8 96 0A 02 03 20 00 00 00"
+      - "22.080000 1 2D2 Rx 8 12 F9 01 30 01 12 00 00"
+      - "22.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "22.090000 1 2B0 Rx 8 CB 0B 02 03 20 00 00 00"
+      - "22.100000 1 2D2 Rx 8 B8 A8 01 31 01 12 00 00"
+      - "22.110000 1 2B0 Rx 8 45 0C 02 03 20 00 00 00"
+    options:
+      A: "ECU A sends the CRC with the low byte first"
+      B: "ECU A applies a final XOR with `0xFFFF`"
+      C: "ECU A starts with `0x0000` instead of `0xFFFF`"
+      D: "ECU A computes over bytes 2–6 only"
+    answer: C
+    reasoning:
+      - "The correct CRCs are `0xFDF8`, `0x57A9`, `0x8E4B`, `0x241A`, `0x1CE9`, `0xB6B8`; the frames carry `0xF3E8`, `0x59B9`, `0x805B`, `0x2A0A`, `0x12F9`, `0xB8A8`."
+      - "XOR each received CRC with the computed one: every frame gives the same pattern `0x0E10`. A fixed pattern points to a parameter error, not to corrupted data. With a final XOR of `0xFFFF` (B) the pattern would be `0xFFFF`."
+      - "Setting `crc = 0x0000` in the reference code reproduces all six frames. For a fixed length of 6 bytes, a different start value always changes the result by the same pattern."
+      - "Swapping the bytes (A) or leaving out byte 7 (D) matches none of the frames. `0x2B0` and `0x3C0` are other messages."
+
+  - id: com-topic-crc-11
+    level: 5
+    title: "Every E2E CRC fails: find the bug (Python)"
+    tags: [e2e-p1, crc-parameters]
+    learn_ref: com/tx/can-frame#crc
+    spec_ref: "Training requirement REQ-CRC-04; AUTOSAR E2E Profile 1"
+    requirements:
+      - "REQ-CRC-04: Byte 0 of `0x2B0` is the AUTOSAR E2E Profile 1 CRC: CRC-8 SAE J1850 polynomial `0x1D`, start value `0x00`, no final XOR. It is computed over the Data ID low byte, then the Data ID high byte, then bytes 1–7. The Data ID of `0x2B0` is `0x1B20` and is not sent."
+    task: "Every `0x2B0` fails the CRC check. Change the reference code to test each candidate bug. Which bug in ECU A explains every `0x2B0` row?"
+    code:
+      lang: python
+      text: |
+        def crc8_e2e_p1(payload, data_id):
+            crc = 0x00
+            for byte in [data_id & 0xFF, data_id >> 8] + list(payload):
+                crc ^= byte
+                for _ in range(8):
+                    crc = ((crc << 1) ^ 0x1D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+            return crc
+
+        # usage: crc8_e2e_p1(bytes.fromhex("05 02 03 20 00 00 00"), 0x1B20) == 0xCA
+    crc_check: {algo: j1850, ids: [2D0]}
+    crc_bad: [0, 3, 4, 7, 8, 11, 12, 15]     # log rows (0-based) whose CRC is wrong on purpose
+    log:
+      - "23.000000 1 2B0 Rx 8 44 03 02 03 20 00 00 00"
+      - "23.007100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "23.010000 1 2D0 Rx 8 85 31 10 00 90 00 00 00"
+      - "23.020000 1 2B0 Rx 8 19 04 02 03 20 00 00 00"
+      - "23.040000 1 2B0 Rx 8 97 05 02 03 20 00 00 00"
+      - "23.047100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "23.050000 1 2D0 Rx 8 FF 32 10 00 91 00 00 00"
+      - "23.060000 1 2B0 Rx 8 57 06 02 03 21 00 00 00"
+      - "23.080000 1 2B0 Rx 8 B0 07 02 03 21 00 00 00"
+      - "23.087100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "23.090000 1 2D0 Rx 8 18 33 10 00 92 00 00 00"
+      - "23.100000 1 2B0 Rx 8 ED 08 02 03 21 00 00 00"
+      - "23.120000 1 2B0 Rx 8 B1 09 02 03 21 00 00 00"
+      - "23.127100 1 3C0 Rx 8 00 00 00 00 00 00 00 00"
+      - "23.130000 1 2D0 Rx 8 0B 34 10 00 93 00 00 00"
+      - "23.140000 1 2B0 Rx 8 EC 0A 02 03 21 00 00 00"
+    options:
+      A: "ECU A puts the Data ID high byte first"
+      B: "ECU A computes the CRC before it increments the counter: over the current bytes, but with the previous counter value"
+      C: "ECU A sends the CRC of the frame before"
+      D: "ECU A leaves out the Data ID"
+    answer: B
+    reasoning:
+      - "The correct CRCs are `0x19`, `0x97`, `0xCA`, `0xB0`, `0xED`, `0xB1`, `0xEC`, `0x0B`; the frames carry `0x44`, `0x19`, `0x97`, `0x57`, `0xB0`, `0xED`, `0xB1`, `0xEC`."
+      - "Each frame carries the CRC of its own bytes 2–7 with the counter one lower. Replacing the counter `c` by `c − 1` in the payload reproduces every frame."
+      - "C looks right at first: from 23.020000 on, almost every frame carries the correct CRC of the frame before. At 23.060000 the signal changes (`0x0320` → `0x0321`). The frame carries `0x57`, the CRC of the new bytes with counter 5; the CRC of the frame before would be `0xCA`. Only B fits this frame."
+      - "A and D match none of the frames. `0x2D0` and `0x3C0` are other messages; `0x2D0` passes its own check."
